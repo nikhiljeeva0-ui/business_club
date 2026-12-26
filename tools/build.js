@@ -5,8 +5,8 @@ import { openDatabase, readPublic } from '../src/database.js';
 import { publicView } from '../src/public.js';
 import { artwork } from '../src/plan.js';
 
-const parts = ['src', 'public', 'tools', 'test', 'package.json', 'package-lock.json', 'README.md'];
-for (const dir of ['src','public','tools','test']) {
+const parts = ['src', 'public', 'tools', 'test', 'api', 'vercel.json', 'package.json', 'package-lock.json', 'README.md'];
+for (const dir of ['src','public','tools','test','api']) {
   for (const file of readdirSync(dir).filter(f=>f.endsWith('.js'))) {
     execFileSync(process.execPath, ['--check',dir+'/'+file]);
   }

@@ -1,12 +1,28 @@
 # PW IOI Business Club
 
-A student-facing programme and a private workspace for the Business Club at PW Institute of Innovation. The site uses Node.js, server-rendered HTML, browser JavaScript and SQLite. All artwork, scripts and fonts are local. There are no runtime packages to download.
+A student-facing programme and a private workspace for the Business Club at PW Institute of Innovation. The site uses Node.js, server-rendered HTML, browser JavaScript and SQLite. All artwork, scripts and fonts are local. The production function uses the Vercel Blob SDK for private storage.
+
+## Vercel deployment
+
+[Open the production site](https://businessclub-one.vercel.app). The connected Vercel project builds the `main` branch. The build command is `npm run build`. Only `public/` is served as static content. Rewrites send the student pages and club workspace to `api/index.js` on Node.js 24.
+
+### Activate member editing
+
+Students can use the entire public site immediately. The workspace stays disabled until both production settings are ready.
+
+1. In the Vercel project, open **Storage**, create a **private** Blob store and connect it to **Production**. Use the default environment variable names. The SDK supports a linked `BLOB_STORE_ID` with Vercel OIDC or a `BLOB_READ_WRITE_TOKEN`.
+2. On a trusted computer, run `npm ci` and `npm run member -- add editor`. Choose a private password. Repeat for each authorised member. Run `node tools/member.js export` to get the JSON object of usernames and salted password hashes.
+3. In **Settings → Environment Variables**, set `CLUB_MEMBERS` to the JSON object for **Production**. Mark it sensitive. Keep it out of Git and chat. Redeploy production, then visit `/club`. No password is built into the site.
+4. After changing membership, export the updated account list and replace the variable. Redeploy and retire obsolete production deployments to prevent access with old credentials. Remove the variable to disable editing completely.
+
+A request loads a private snapshot into an isolated in-memory SQLite database. A successful write saves the new snapshot with the previous ETag. Concurrent changes can trigger a conflict, which requires reloading before retrying. Password hashes stay in the deployment environment. Sessions, roadmap, events, private notes and student work share a private snapshot intended for a small club. Preview deployments use the initial plan and cannot edit production. Local database edits do not automatically transfer to Vercel. Keep the production store connected to avoid reverting to the initial public plan.
 
 ## Run locally
 
 Install Node.js 24 LTS (24.2 or later). From the project directory, run
 
 ```sh
+npm ci
 npm run member -- add editor
 npm start
 ```
@@ -54,7 +70,7 @@ npm run build
 
 Tests use isolated databases and a local HTTP server. The build checks script syntax, required artwork, fonts and route rendering, then copies the runtime into `dist/`. Run `node dist/src/server.js` from the repository root to use the same local database as `npm start`. Build outputs are disposable. Keep persistent storage outside `dist/`.
 
-## Hosting
+## Alternative single-server hosting
 
 Use a single Node service with a persistent, writable directory and an HTTPS reverse proxy. GitHub Pages cannot run the member workspace or SQLite. No hosting account is required to run the project locally.
 

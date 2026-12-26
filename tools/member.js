@@ -27,7 +27,11 @@ async function readPassword() {
 const db = openDatabase();
 try {
   const [, , command, username] = process.argv;
-  if (command === 'list') {
+  if (command === 'export') {
+    const members=db.prepare('SELECT username,password FROM members').all();
+    if (!members.length) throw Error('Add at least one member before exporting the account list.');
+    stdout.write(JSON.stringify(Object.fromEntries(members.map(m=>[m.username,m.password])))+'\n');
+  } else if (command === 'list') {
     for (const row of db.prepare('SELECT username FROM members ORDER BY username').all()) console.log(row.username);
   } else if (['add','reset','remove'].includes(command) && username) {
     const name = checkName(username);
@@ -37,7 +41,7 @@ try {
     if (command === 'remove') db.prepare('DELETE FROM members WHERE username=?').run(name);
     else await setPassword(db, name, await readPassword());
     console.log(command === 'remove' ? 'Access revoked.' : 'Member account saved. Open /club to sign in.');
-  } else throw Error('Usage: npm run member -- add|reset|remove <username>  or  npm run member -- list');
+  } else throw Error('Usage: npm run member -- add|reset|remove <username>  or  npm run member -- list|export');
 } catch (error) {
   console.error(error.message);
   process.exitCode = 1;

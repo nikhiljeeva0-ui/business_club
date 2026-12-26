@@ -1,0 +1,16 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "buildCommand": "npm run build",
+  "outputDirectory": "public",
+  "rewrites": [
+    { "source": "/", "destination": "/api/index" },
+    { "source": "/roadmap", "destination": "/api/index?route=roadmap" },
+    { "source": "/recaps", "destination": "/api/index?route=recaps" },
+    { "source": "/events", "destination": "/api/index?route=events" },
+    { "source": "/events/:id", "destination": "/api/index?route=events/:id" },
+    { "source": "/labs/:name", "destination": "/api/index?route=labs/:name" },
+    { "source": "/club", "destination": "/api/index?route=club" },
+    { "source": "/club/:rest*", "destination": "/api/index?route=club/:rest*" }
+  ]
+}

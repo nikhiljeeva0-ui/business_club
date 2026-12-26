@@ -22,3 +22,6 @@ test-results/
 
 # Generated server build
 /dist/
+
+# Local Vercel project metadata
+.vercel/
