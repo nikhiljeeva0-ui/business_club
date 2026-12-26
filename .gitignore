@@ -1,0 +1,24 @@
+# Local SQLite stores, sessions, and member accounts
+/data/
+*.sqlite
+*.sqlite-*
+*.db
+*.db-*
+
+# Local settings
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.log
+.DS_Store
+
+# Tooling
+node_modules/
+coverage/
+playwright-report/
+test-results/
+
+# Generated server build
+/dist/
