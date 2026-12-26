@@ -6,16 +6,21 @@ A student-facing programme and a private workspace for the Business Club at PW I
 
 [Open the production site](https://businessclub-one.vercel.app). The connected Vercel project builds the `main` branch. The build command is `npm run build`. Only `public/` is served as static content. Rewrites send the student pages and club workspace to `api/index.js` on Node.js 24.
 
-### Activate member editing
+### Set up the first club account
 
-Students can use the entire public site immediately. The workspace stays disabled until both production settings are ready.
+1. Open the Vercel project’s **Storage** tab, then the private **pw-ioi-business-club** store. In **Browser**, download `club-setup.txt`. Keep the code private.
+2. Open [the club workspace](https://businessclub-one.vercel.app/club). Enter the code, choose your username and set your password. Sign in on the next screen.
+3. Delete your downloaded copy. The first successful registration disables the code immediately. The file is set to expire after seven days. If an unused file expires, redeploy production to generate another.
 
-1. In the Vercel project, open **Storage**, create a **private** Blob store and connect it to **Production**. Use the default environment variable names. The SDK supports a linked `BLOB_STORE_ID` with Vercel OIDC or a `BLOB_READ_WRITE_TOKEN`.
-2. On a trusted computer, run `npm ci` and `npm run member -- add editor`. Choose a private password. Repeat for each authorised member. Run `node tools/member.js export` to get the JSON object of usernames and salted password hashes.
-3. In **Settings → Environment Variables**, set `CLUB_MEMBERS` to the JSON object for **Production**. Mark it sensitive. Keep it out of Git and chat. Redeploy production, then visit `/club`. No password is built into the site.
-4. After changing membership, export the updated account list and replace the variable. Redeploy and retire obsolete production deployments to prevent access with old credentials. Remove the variable to disable editing completely.
+There is no open sign-up. Only the Vercel project owner or an authorised operator with access to the private store should claim the first account. The initial password is stored as a salted scrypt hash in the private snapshot. The code and password never belong in Git or chat.
 
-A request loads a private snapshot into an isolated in-memory SQLite database. A successful write saves the new snapshot with the previous ETag. Concurrent changes can trigger a conflict, which requires reloading before retrying. Password hashes stay in the deployment environment. Sessions, roadmap, events, private notes and student work share a private snapshot intended for a small club. Preview deployments use the initial plan and cannot edit production. Local database edits do not automatically transfer to Vercel. Keep the production store connected to avoid reverting to the initial public plan.
+### Manage multiple accounts or recover access
+
+To replace the initial account with an explicit access list, run `npm ci`, then `npm run member -- add editor` on a trusted computer. Repeat for each authorised member, including the owner. Run `node tools/member.js export` to generate a JSON object of usernames and salted password hashes.
+
+In **Settings → Environment Variables**, set `CLUB_MEMBERS` to that JSON object for **Production**, mark it sensitive and redeploy. This list replaces the initial account. Update it after membership changes. Use `{}` to disable sign-in. Retire obsolete deployments when revoking access.
+
+The private production Blob store is connected using Vercel's default storage variables. A request loads a snapshot into an isolated SQLite database. Each write checks the last ETag before saving. Two simultaneous updates can trigger a conflict, which requires reloading the form. Preview deployments use the initial plan and cannot edit production through the app. Local database edits do not automatically transfer to Vercel.
 
 ## Run locally
 

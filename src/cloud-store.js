@@ -1,4 +1,5 @@
 import { get, put, BlobPreconditionFailedError } from '@vercel/blob';
+import { verifyInvitation } from './enrollment.js';
 import { checkName } from './auth.js';
 import { transaction } from './database.js';
 import { HttpError } from './layout.js';
@@ -9,6 +10,7 @@ const pathname = 'pw-ioi/club-v1.json';
 const tables = ['months', 'events', 'work', 'notes'];
 
 export const privateStore = {
+  verifyInvitation,
   async load() {
     const result = await get(pathname, { access:'private', useCache:false });
     if (result === null) return null;
@@ -42,7 +44,7 @@ export function addMembers(db, config) {
 }
 
 export function snapshot(db) {
-  // Member password hashes live only in the environment. A session is tied
+  // A session is tied
   // to its account's random salt, so a password change ends old sessions.
   const sessions=db.prepare(`SELECT digest,username,expires,substr(password,1,32) AS salt
     FROM sessions JOIN members USING(username) WHERE expires>?`).all(Date.now());

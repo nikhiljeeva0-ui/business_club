@@ -83,3 +83,36 @@ test('an unavailable production store cannot silently roll back to the seed plan
   });
   assert.equal((await request('/roadmap')).status,503);
 });
+
+test('the private setup code can claim the first account only once',async t=>{
+  let record=null;
+  const code=randomBytes(24).toString('base64url');
+  const store={
+    load:async()=>structuredClone(record),
+    verifyInvitation:async input=>input===code,
+    async save(state,etag) {
+      assert.equal(record?.etag,etag);
+      record={state:structuredClone(state),etag:randomBytes(8).toString('hex')};
+    }
+  };
+  const request=await client(t,{VERCEL_ENV:'production',BLOB_STORE_ID:'private'},store);
+  const password=randomBytes(24).toString('hex');
+  const fields={username:'editor',password,confirm:password,code};
+  const setup=await (await request('/club')).text();
+  assert.match(setup,/Create first account/);
+  assert.ok(!setup.includes(code));
+  assert.equal((await request('/club/setup',{...fields,code:'incorrect'})).status,400);
+  assert.equal((await request('/club/setup',{...fields,confirm:'other'})).status,400);
+  assert.equal(record,null);
+  assert.equal((await request('/club/setup',fields)).status,303);
+  assert.ok(!JSON.stringify(record).includes(code));
+  assert.ok(!JSON.stringify(record).includes(password));
+  assert.equal((await request('/club/setup',fields)).status,401);
+  const signIn=await (await request('/club')).text();
+  assert.match(signIn,/Sign in/);
+  const signedIn=await request('/club/login',{username:fields.username,password});
+  assert.equal(signedIn.status,303);
+  const cookie=signedIn.headers.get('set-cookie').split(';')[0];
+  assert.match(await (await request('/club/events',null,cookie)).text(),/New event/);
+  assert.ok(!(await (await request('/')).text()).includes(record.state.first.editor));
+});

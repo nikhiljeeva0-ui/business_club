@@ -34,3 +34,12 @@ for (const entry of parts) {
   cpSync(entry,'dist/'+entry,{recursive:true});
 }
 console.log('Validated code, artwork and public pages. Server build ready in dist/.');
+
+if (process.env.VERCEL==='1' && process.env.VERCEL_ENV==='production' &&
+    (process.env.BLOB_STORE_ID || process.env.BLOB_READ_WRITE_TOKEN) && !process.env.CLUB_MEMBERS) {
+  const { privateStore }=await import('../src/cloud-store.js');
+  if (!await privateStore.load()) {
+    const { prepareInvitation }=await import('../src/enrollment.js');
+    await prepareInvitation();
+  }
+}

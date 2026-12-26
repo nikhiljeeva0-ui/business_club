@@ -3,6 +3,7 @@ import { publicView } from './public.js';
 import { loginPage, workspace, save } from './workspace.js';
 import { problem, HttpError } from './layout.js';
 
+import { setupPage, enroll } from './enrollment.js';
 import { readPublic } from './database.js';
 
 async function formData(req, origin) {
@@ -28,7 +29,7 @@ async function formData(req, origin) {
 }
 
 export function createHandler(db, {
-  origin, assets=new Map(), login=loginLimit(), persist=async()=>{}, membersEnabled=true
+  origin, assets=new Map(), login=loginLimit(), persist=async()=>{}, membersEnabled=true, setup=null
 }={}) {
   if (origin && (!/^https?:\/\//.test(origin) || new URL(origin).origin!==origin)) {
     throw Error('Set PUBLIC_ORIGIN to a full site origin without a trailing slash.');
@@ -60,6 +61,17 @@ export function createHandler(db, {
       }
       if (!privatePage) return send(200,publicView(path,url.searchParams,readPublic(db)));
       res.setHeader('X-Robots-Tag','noindex, nofollow');
+      if (setup && !membersEnabled) {
+        if (get) return path==='/club' ? send(200,setupPage()) : redirect('/club');
+        if (path!=='/club/setup') throw new HttpError(403,'Member setup required.');
+        const form=await formData(req,origin);
+        const accepted=await login(req.socket?.remoteAddress,async()=>
+          (await enroll(db,form,setup)) || null);
+        if (accepted===false) return send(429,setupPage('Too many attempts. Try again later.'));
+        if (!accepted) return send(400,setupPage('Check the code, username and matching passwords.'));
+        await persist();
+        return redirect('/club');
+      }
       if (!membersEnabled) {
         return send(503,problem(503,'The private club workspace is awaiting setup. Student pages are open.'));
       }
