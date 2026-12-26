@@ -1,0 +1,181 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
+import { once } from 'node:events';
+import { randomBytes } from 'node:crypto';
+import { openDatabase } from '../src/database.js';
+import { clubServer } from '../src/server.js';
+import { setPassword } from '../src/auth.js';
+
+const password = () => randomBytes(24).toString('hex');
+
+async function fixture(t, member=false) {
+  const db=openDatabase(':memory:');
+  const server=clubServer(db);
+  server.listen(0,'127.0.0.1');
+  await once(server,'listening');
+  const origin='http://127.0.0.1:'+server.address().port;
+  t.after(()=>{
+    server.close();
+    db.close();
+  });
+  let cookie='',csrf='';
+  const get=path=>fetch(origin+path,{redirect:'manual',headers:{cookie}});
+  const html=async path=>{
+    const res=await get(path);
+    assert.equal(res.status,200,path);
+    return res.text();
+  };
+  const post=(path,values,headers={})=>fetch(origin+path,{
+    method:'POST',body:new URLSearchParams({csrf,...values}),
+    redirect:'manual',headers:{cookie,origin,...headers}
+  });
+  if(member) {
+    const pass=password();
+    await setPassword(db,'tester',pass);
+    const session=await post('/club/login',{username:'tester',password:pass});
+    assert.equal(session.status,303);
+    const header=session.headers.get('set-cookie');
+    assert.match(header,/HttpOnly; SameSite=Strict/);
+    cookie=header.split(';')[0];
+    csrf=(await html('/club/events')).match(/name="csrf" value="([^"]+)"/)[1];
+  }
+  return {db,get,html,post};
+}
+
+const event={
+  version:0, title:'Market Replay', kind:'Simulation', month:4, status:'draft', art:'bull',lab:'trading',
+  description:'Walk through a fictional trading day.', summary:'Watch prices move.',
+  venue:'Seminar hall', starts:'2027-02-18T16:00', topics:'Reading candles, Risk', recap:'Our private recap draft'
+};
+
+test('all public routes and links are browsable without an account',async t=>{
+  const {html,get}=await fixture(t);
+  const visited=new Set(), pending=new Set(['/']);
+  for(const url of pending) {
+    const body=await html(url);
+    visited.add(url);
+    assert.doesNotMatch(body,/href="\/club|password|name="csrf"|sign in/i);
+    for (const [,href] of body.matchAll(/href="(\/[^"]*)"/g)) {
+      if (href.includes('.')) continue;
+      pending.add(href.split('#')[0]);
+    }
+    assert.ok(pending.size<100);
+  }
+  for (let id=1;id<=12;id++) {
+    const path='/roadmap?month='+id;
+    assert.ok(visited.has(path));
+    assert.match(await html(path),/What you’ll make/);
+  }
+  for(const path of ['/events/1','/events/6','/recaps','/labs/budget','/labs/startup','/labs/trading']) {
+    assert.ok(visited.has(path),path);
+  }
+  for(const path of ['/site.js','/site.css','/mark.svg','/art/charge.webp']) assert.equal((await get(path)).status,200);
+  assert.match(await html('/roadmap'),/0 of 12 months complete/);
+  assert.equal((await get('/data/club.sqlite')).status,404);
+  assert.equal((await get('/src/server.js')).status,404);
+});
+
+test('private data and writes require an active member session',async t=>{
+  const {post,get,html}=await fixture(t);
+  assert.equal((await get('/club/playbook')).headers.get('location'),'/club');
+  assert.match(await html('/club'),/Members only/);
+  assert.equal((await post('/club/events/new',event)).status,401);
+  assert.equal((await post('/events',event)).status,405);
+  assert.equal((await post('/club/login',{username:'nobody',password:password()})).status,401);
+});
+
+test('cross-origin posts and invalid form tokens are rejected, logout ends access',async t=>{
+  const {post,get}=await fixture(t,true);
+  assert.equal((await post('/club/events/new',event,{origin:'https://other.example'})).status,403);
+  assert.equal((await post('/club/events/new',{...event,csrf:'invalid'})).status,403);
+  assert.equal((await post('/club/logout',{})).status,303);
+  assert.equal((await get('/club/events')).headers.get('location'),'/club');
+  assert.equal((await post('/club/events/new',event)).status,401);
+});
+
+test('draft → scheduled event → recap and month completion → removal',async t=>{
+  const {post,html,get}=await fixture(t,true);
+  assert.equal((await post('/club/events/new',event)).status,303);
+  assert.match(await html('/club/events'),/Market Replay/);
+  assert.doesNotMatch(await html('/events'),/Market Replay/);
+  assert.equal((await get('/events/7')).status,404);
+  const publish={...event,version:1,status:'planned'};
+  assert.equal((await post('/club/events/7',publish)).status,303);
+  assert.match(await html('/'),/Market Replay/);
+  const details=await html('/events/7');
+  assert.match(details,/Seminar hall/);
+  assert.match(details,/IST/);
+  assert.doesNotMatch(details,/private recap/);
+  const complete={...event,version:2,status:'completed',recap:'We replayed the session.',finish:'on',monthv4:1};
+  assert.equal((await post('/club/events/7',{...complete,recap:''})).status,400);
+  assert.equal((await post('/club/events/7',complete)).status,303);
+  assert.match(await html('/roadmap'),/1 of 12 months complete/);
+  assert.doesNotMatch(await html('/events'),/Market Replay/);
+  assert.match(await html('/events?show=completed'),/Market Replay/);
+  assert.match(await html('/recaps'),/We replayed the session/);
+  assert.match(await html('/events/7'),/Reading candles/);
+  assert.equal((await post('/club/events/7/remove',{version:3})).status,303);
+  assert.equal((await get('/events/7')).status,404);
+});
+
+test('stale changes never overwrite club edits or partially mark a month complete',async t=>{
+  const {post,html}=await fixture(t,true);
+  const update={title:'Research & pricing',status:'current',focus:'Learn to ask why.',outcome:'Explain pricing.',version:1};
+  assert.equal((await post('/club/roadmap/2',update)).status,303);
+  assert.equal((await post('/club/roadmap/2',{...update,title:'Other'})).status,409);
+  assert.match(await html('/roadmap?month=2'),/Research &amp; pricing/);
+  assert.equal((await post('/club/events/1',{...event,status:'completed',version:99,finish:'on',monthv4:1})).status,409);
+  assert.match(await html('/roadmap'),/0 of 12 months complete/);
+});
+
+test('notes and draft work stay private, approved links can be published and removed',async t=>{
+  const {post,html}=await fixture(t,true);
+  const work={title:'Pilot <demo>',summary:'First trial.',month:4,version:0,url:'https://example.org/pilot'};
+  assert.equal((await post('/club/work/new',{...work,url:'http://example.org/'})).status,400);
+  assert.equal((await post('/club/work/new',work)).status,303);
+  assert.doesNotMatch(await html('/recaps'),/Pilot/);
+  assert.equal((await post('/club/work/1',{...work,published:'on',version:1})).status,303);
+  assert.match(await html('/recaps'),/Pilot &lt;demo&gt;/);
+  assert.equal((await post('/club/work/1/remove',{version:2})).status,303);
+  for (const key of ['playbook','review']) {
+    const path='/club/'+key;
+    assert.equal((await post(path,{version:1,body:'Private text'})).status,303);
+    assert.match(await html(path),/Private text/);
+    assert.doesNotMatch(await html('/recaps'),/Private text/);
+  }
+});
+
+test('member access can be reset without waiting for the session to expire',async t=>{
+  const {db,get}=await fixture(t,true);
+  await setPassword(db,'tester',password());
+  assert.equal((await get('/club/events')).status,303);
+});
+
+test('a reopened database preserves edits and does not reseed removed events',t=>{
+  const dir=mkdtempSync(join(tmpdir(),'pw-club-'));
+  t.after(()=>rmSync(dir,{recursive:true,force:true}));
+  const path=join(dir,'test.sqlite');
+  let db=openDatabase(path);
+  db.exec("UPDATE months SET status='completed' WHERE id=1; DELETE FROM events WHERE id=3");
+  db.close();
+  db=openDatabase(path);
+  assert.equal(db.prepare('SELECT status FROM months WHERE id=1').get().status,'completed');
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM events').get().n,5);
+  db.close();
+});
+
+test('the workspace renders the form controls for each administrative action',async t=>{
+  const {html}=await fixture(t,true);
+  for (const suffix of ['events/new','events/1','roadmap/12','work/new','review','playbook']) {
+    const view=await html('/club/'+suffix);
+    assert.match(view,/name="version"/);
+    assert.match(view,/name="csrf"/);
+    assert.match(view,/Members only/);
+  }
+  assert.match(await html('/club/events/1'),/id="event-status"/);
+  assert.match(await html('/club/events/1'),/name="monthv12"/);
+  assert.match(await html('/club/roadmap/1'),/Business fundamentals/);
+});

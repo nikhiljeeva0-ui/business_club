@@ -1,0 +1,15 @@
+{
+  "name": "pw-ioi-business-club",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "PW IOI Business Club · Roadmap, labs and club workspace",
+  "engines": { "node": ">=24.2.0" },
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "member": "node tools/member.js",
+    "build": "node tools/build.js",
+    "test": "node --test test/club.test.js"
+  }
+}
