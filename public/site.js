@@ -24,7 +24,9 @@ function budget() {
   function draw() {
     const values = inputs.map(input => Math.min(999999, Math.max(input.valueAsNumber || 0, 0)));
     const sum = values.reduce((a,b)=>a+b,0);
-    find('#total').textContent = rupees(sum);
+    const total=find('#total');
+    total.textContent=rupees(sum);
+    total.classList.toggle('long-total',total.textContent.length>8);
     let offset=0;
     rings.forEach((circle,i) => {
       const share = sum ? values[i]*100/sum : 0;
@@ -47,6 +49,7 @@ function budget() {
 function trading() {
   const prices=[83,87,91,87,89,94,98,94,91,93,96,101,104,100,97,101,106,103,109,112,107,111,116,113,119,121];
   const range=find('#session'), svg=find('#plot');
+  const quotes=document.querySelectorAll('#ohlc b');
   const x=i=>12+22*i, y=p=>250-(p-75)*4.5;
   const rows=prices.slice(1).map((close,i)=>{
     const open=prices[i], high=Math.max(open,close)+2+i%4, low=Math.min(open,close)-2-i%3;
@@ -71,7 +74,7 @@ function trading() {
     find('#price').textContent='₹'+close.toFixed(2);
     find('#change').textContent=(movement>=0?'+':'')+(movement/prices[0]*100).toFixed(1)+'%';
     find('#day').textContent=String(day).padStart(2,'0');
-    find('#ohlc').textContent='Open ₹'+open+'   High ₹'+high+'   Low ₹'+low+'   Close ₹'+close;
+    [open,high,low,close].forEach((price,i)=>{ quotes[i].textContent=rupees(price); });
     find('#holding').textContent='10 shares × ('+rupees(close)+' − '+rupees(prices[0])+') = '+rupees(10*movement);
   }
   function replay() {
@@ -136,13 +139,7 @@ function trading() {
 }
 
 function startup() {
-  const scenes=[
-    ['09','Students lose their break waiting for coffee.','coffee','Idea'],
-    ['09','Ask classmates when they buy coffee and how long they wait.','coffee','Ask'],
-    ['10','Try a pre-order form with one drink and a pickup time.','coffee','Test'],
-    ['11','Run an approved pilot. Track wait times and feedback.','stall','Pilot'],
-    ['12','Open the stall. Show what sold and what it cost.','stall','Launch']
-  ];
+  const scenes=[...document.querySelectorAll('#stage > div')];
   const dots=[...document.querySelectorAll('.milestones button')];
   let index=0, running=!reduced, timer, progress=0, frame;
   const play=find('#play');
@@ -150,36 +147,32 @@ function startup() {
     clearTimeout(timer);
     cancelAnimationFrame(frame);
     index=next;
-    const [month,description,image,label]=scenes[index];
-    const stage=find('#stage');
-    stage.querySelector('span').textContent='Month '+month;
-    stage.querySelector('h2').textContent=dots[index].getAttribute('aria-label');
-    stage.querySelector('p').textContent=description;
-    const picture=find('.startup-art img');
-    picture.src='/art/'+image+'.webp';
-    find('#stamp').textContent=label;
+    scenes.forEach((scene,i)=>scene.setAttribute('aria-hidden',String(i!==index)));
+    const stage=scenes[index];
+    find('.startup-art img').src='/art/'+stage.dataset.image+'.webp';
+    find('#stamp').textContent=stage.dataset.label;
     if (!reduced) stage.animate([{opacity:.3,transform:'translateY(12px)'},{opacity:1,transform:'none'}],{duration:440});
     dots.forEach((button,i)=>{
-      button.classList.toggle('done',i<=index);
+      button.classList.toggle('done',i<index);
       button.setAttribute('aria-pressed',String(i===index));
     });
     const start=performance.now(), from=progress;
     function tick(t) {
       const fraction=reduced?1:Math.min(1,(t-start)/850);
-      progress=from+(index*25-from)*(1-(1-fraction)**3);
+      progress=from+(index*100/(scenes.length-1)-from)*(1-(1-fraction)**3);
       find('#percent').textContent=Math.round(progress)+'%';
       if(fraction<1) frame=requestAnimationFrame(tick);
     }
     tick(start);
-    if(index===4) running=false;
-    play.textContent=index===4?'Replay':running?'Pause':'Play';
+    if(index===scenes.length-1) running=false;
+    play.textContent=index===scenes.length-1?'Replay':running?'Pause':'Play';
     find('#previous').disabled=index===0;
-    find('#forward').disabled=index===4;
+    find('#forward').disabled=index===scenes.length-1;
     if(running) timer=setTimeout(()=>draw(index+1),3400);
   }
   function choose(next) { running=false; draw(next); }
   dots.forEach((dot,i)=>dot.onclick=()=>choose(i));
-  play.onclick=()=>{ running=!running;draw(index===4?0:index); };
+  play.onclick=()=>{ running=!running;draw(index===scenes.length-1?0:index); };
   find('#previous').onclick=()=>choose(index-1);
   find('#forward').onclick=()=>choose(index+1);
   draw(0);

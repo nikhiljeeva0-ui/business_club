@@ -28,8 +28,8 @@ export function document(title, body, mode='', isHome=false) {
   <link rel="preload" href="/fonts/DMSans-700.woff" as="font" type="font/woff" crossorigin>
   <link rel="preload" href="/fonts/Fraunces-400.woff" as="font" type="font/woff" crossorigin>
   ${isHome ? '<link rel="preload" href="/art/charge.webp" as="image"><script src="/intro.js?v=1"></script>' : ''}
-  <link rel="stylesheet" href="/site.css?v=1">
-  <script src="/site.js?v=1" type="module"></script>
+  <link rel="stylesheet" href="/site.css?v=2">
+  <script src="/site.js?v=2" type="module"></script>
 </head><body class="${mode}">${body}</body></html>`;
 }
 
@@ -38,11 +38,11 @@ export function page(active, title, body, { dark=false, intro='' }={}) {
   const nav = pages.map(([href, name]) =>
     `<a href="${href}" ${active === name ? 'aria-current="page"' : ''}>${name}</a>`).join('');
   return document(title, `${intro}<a class="skip" href="#main">Skip to content</a>
-    <header class="top"><div class="wrap mast">${brand}<nav aria-label="Main">${nav}</nav></div></header>
+    <header id="top" class="top"><div class="wrap mast">${brand}<nav aria-label="Main">${nav}</nav></div></header>
     <main id="main">${body}</main>
     <footer class="wrap"><a class="brand" href="/">${mark} PW IOI Business Club</a>
       <span>Learn together. &nbsp; Build together. &nbsp; Grow together.</span>
-      <a href="#main" class="back-top">Back to top ↑</a>
+      <a href="#top" class="back-top">Back to top ↑</a>
     </footer>`, dark ? 'night' : '', !!intro);
 }
 

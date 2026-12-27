@@ -26,7 +26,7 @@ export function loginPage(message='') {
     </form></main>`,'private');
 }
 
-function shell(user, section, title, inner, saved) {
+function shell(user, section, title, inner, saved, action) {
   const tabs = Object.entries(sections).map(([key,label])=>
     `<a href="/club/${key}" ${section===key?'aria-current="page"':''}>${label}</a>`).join('');
   return document(title,`<div class="workspace">
@@ -34,7 +34,7 @@ function shell(user, section, title, inner, saved) {
     <div class="account"><a href="/" target="_blank" rel="noopener">Student view ↗</a>
     <form method="post" action="/club/logout">${csrf(user)}<button>Sign out</button></form></div></aside>
     <main><p class="eyebrow">Members only &nbsp; / &nbsp; ${h(user.username)}</p>
-    <div class="heading"><h1>${h(title)}</h1></div>
+    <div class="heading"><h1>${h(title)}</h1>${action}</div>
     ${saved ? `<p role="status" class="notice">${saved==='removed'?'Entry removed.':saved==='published'?'Student view updated.':'Saved privately.'}</p>` : ''}
     ${inner}</main></div>`,'private');
 }
@@ -89,14 +89,13 @@ function listing(db,section) {
   const rows = section==='events' ? db.prepare('SELECT * FROM events ORDER BY month,id').all()
     : section==='roadmap' ? db.prepare('SELECT * FROM months ORDER BY id').all()
     : db.prepare('SELECT * FROM work ORDER BY month DESC,id DESC').all();
-  const add = section==='roadmap' ? '' : button('/club/'+section+'/new',section==='work'?'+ Add project':'+ New event');
   const list=rows.map(row => {
     const state = section==='events' ? statusNames[row.status] : section==='roadmap' ?
       monthStates[row.status] : row.published ? 'Published' : 'Draft';
     return `<a href="/club/${section}/${row.id}" class="entry"><span>M${two(row.month||row.id)}</span>
       <b>${h(row.title)}${row.starts?`<small>${schedule(row.starts)}</small>`:''}</b><span>${state}</span>${arrow}</a>`;
   }).join('');
-  return add + `<div class="entries">${list || '<p>No projects yet. Add the first one above.</p>'}</div>`;
+  return `<div class="entries">${list || '<p>No projects yet. Add the first one above.</p>'}</div>`;
 }
 
 function route(db,path) {
@@ -123,9 +122,11 @@ function route(db,path) {
 export function workspace(db, path, user, params) {
   const {section,data,remove}=route(db,path);
   if (remove) throw new HttpError(405,'Use the remove button.');
-  let title=sections[section], inner;
-  if (!data) inner=listing(db,section);
-  else if (section in notes) {
+  let title=sections[section], inner, action='';
+  if (!data) {
+    inner=listing(db,section);
+    if (section!=='roadmap') action=button('/club/'+section+'/new',section==='work'?'+ Add project':'+ New event');
+  } else if (section in notes) {
     title=notes[section][0];
     inner=editor(section,data,textarea('Shared club notes · only members can read these','body',data.body,20000,false),user,'Save privately');
   } else {
@@ -134,7 +135,7 @@ export function workspace(db, path, user, params) {
     const fields=section==='events'?eventFields(data,db):section==='work'?workFields(data):monthFields(data);
     inner=editor(section,data,fields,user,section==='roadmap'?'Update roadmap':'Save');
   }
-  return shell(user,section,title,inner,params.get('saved'));
+  return shell(user,section,title,inner,params.get('saved'),action);
 }
 
 function validate(form) {

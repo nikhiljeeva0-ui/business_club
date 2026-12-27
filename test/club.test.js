@@ -96,6 +96,29 @@ test('cross-origin posts and invalid form tokens are rejected, logout ends acces
   assert.equal((await post('/club/events/new',event)).status,401);
 });
 
+test('roadmap selection and reading order stay in sync across all phases',async t=>{
+  const {html}=await fixture(t);
+  for (let month=1;month<=12;month++) {
+    const page=await html('/roadmap?month='+month);
+    const selected=[...page.matchAll(/href="\/roadmap\?month=(\d+)#focus"[^>]*aria-current="step"/g)];
+    assert.deepEqual(selected.map(m=>Number(m[1])),[month,month]);
+    assert.match(page,/class="months"[\s\S]+id="focus"[\s\S]+How we spend our time/);
+  }
+});
+
+test('events lead with their content and every startup step has a matching scene',async t=>{
+  const {html}=await fixture(t);
+  assert.match(await html('/events/6'),/<h1[^>]*>Campus Startup Expo[\s\S]+class="poster"/);
+  const finance=await html('/events/1');
+  assert.match(finance,/class="event-info"[\s\S]+lab-description[\s\S]+href="\/labs\/trading"/);
+  const startup=await html('/labs/startup');
+  const buttons=[...startup.matchAll(/<button aria-label="([^"]+)" aria-pressed/g)].map(m=>m[1]);
+  const scenes=[...startup.matchAll(/<h2>([^<]+)<\/h2>/g)].map(m=>m[1]);
+  assert.equal(buttons.length,5);
+  assert.deepEqual(scenes,buttons);
+  assert.equal((startup.match(/aria-hidden="false" data-image/g)||[]).length,1);
+});
+
 test('draft → scheduled event → recap and month completion → removal',async t=>{
   const {post,html,get}=await fixture(t,true);
   assert.equal((await post('/club/events/new',event)).status,303);

@@ -22,8 +22,9 @@ function budget(title) {
 }
 
 function trading(title) {
-  return `<div class="trading lab"><div><div class="arch">${art('bull','Painted market bull',true)}</div>
-    <h1>${h(title)}</h1><p class="lead">Virtual shares. Fictional prices.</p></div>
+  return `<div class="trading lab"><div class="trade-intro">
+    <h1>${h(title)}</h1><p class="lead">Virtual shares. Fictional prices.</p>
+    <div class="arch">${art('bull','Painted market bull',true)}</div></div>
     <div class="chart">
     <div class="row"><h2>Campus Coffee</h2><span class="badge">Paper trading</span></div>
     <div class="row"><div><strong id="price">₹83.00</strong> <b id="change">0%</b></div>
@@ -33,7 +34,9 @@ function trading(title) {
       <input type="range" min="1" max="25" value="1" id="session">
       <button class="text-link" id="replay">Replay ↺</button>
     </div>
-    <p class="quote" id="ohlc"></p>
+    <div class="quote" id="ohlc">
+      ${['Open','High','Low','Close'].map(label=>`<span>${label} <b></b></span>`).join('')}
+    </div>
     <noscript>Enable JavaScript to play the fictional price series.</noscript>
     </div></div>
     <details class="case"><summary>Try a paper trade · Session 13</summary>
@@ -53,16 +56,26 @@ function trading(title) {
     </details>`;
 }
 
+const stages = [
+  ['09', 'Find a problem', 'Students lose their break waiting for coffee.', 'coffee', 'Idea'],
+  ['09', 'Check demand', 'Ask classmates when they buy coffee and how long they wait.', 'coffee', 'Ask'],
+  ['10', 'Build a prototype', 'Try a pre-order form with one drink and a pickup time.', 'coffee', 'Test'],
+  ['11', 'Test the market', 'Run an approved pilot. Track wait times and feedback.', 'stall', 'Pilot'],
+  ['12', 'Campus Startup Expo', 'Open the stall. Show what sold and what it cost.', 'stall', 'Launch']
+];
+
 function startup(title) {
   return `<div class="split lab" id="startup">
     <div><h1>${title==='Zero to Hero'?'Zero to <em>Hero.</em>':h(title)}</h1>
     <strong id="percent">0%</strong>
     <div class="milestones" aria-label="Startup stages">
-      ${['Find a problem','Check demand','Build a prototype','Test the market','Campus Startup Expo'].map((name,i)=>
+      ${stages.map(([,name],i)=>
         `<button aria-label="${name}" aria-pressed="${i===0}"></button>`).join('')}
     </div>
-    <div id="stage"><span class="eyebrow">Month 09</span>
-    <h2>Find a problem</h2><p>Students lose their break waiting for coffee.</p></div>
+    <div id="stage">${stages.map(([month,name,description,image,label],i)=>
+      `<div aria-hidden="${i!==0}" data-image="${image}" data-label="${label}">
+        <span class="eyebrow">Month ${month}</span><h2>${name}</h2><p>${description}</p>
+      </div>`).join('')}</div>
     <div class="actions"><button id="previous" class="text-link">← Back</button>
     <button id="play" class="btn secondary">Pause</button><button id="forward" class="text-link">Next →</button></div>
     </div><div class="startup-art"><div class="arch">${art('coffee','Sample student venture',true)}</div>
@@ -75,8 +88,8 @@ export function labView(name, title=titles[name], back, info='', description='')
   return page('Events',title,`<div class="wrap section activity">
     <p class="crumb">${back || '<a href="/events">← Events</a> <span>/</span> Practice lab'}</p>
     ${content}
-    <div class="lab-bottom">${info || '<p>Practice only. No personal information is saved.</p>'}
-    ${button('/labs/'+next,labs[next])}</div>
-    ${description ? `<p class="prose lab-description">${h(description)}</p>` : ''}
+    <div class="lab-bottom"><div>${info || '<p>Practice only. No personal information is saved.</p>'}
+      ${description ? `<p class="prose lab-description">${h(description)}</p>` : ''}
+    </div>${button('/labs/'+next,labs[next])}</div>
     </div>`, {dark:name==='trading'});
 }

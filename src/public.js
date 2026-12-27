@@ -97,22 +97,23 @@ function roadmap({months, events, work}, params) {
     </aside>`;
   return page('Roadmap', title, `<div class="wrap section road">
     <div class="heading"><h1>The year ahead.</h1><p>${count(months)}</p></div>
-    <div class="steps">${months.map(m=>`<a href="/roadmap?month=${m.id}#focus" class="${m.status} ${first.id===m.id?'upcoming':''}" aria-label="${monthLabel(m.id)} · ${monthStates[m.status]}"></a>`).join('')}</div>
+    <div class="steps">${months.map(m=>`<a href="/roadmap?month=${m.id}#focus" class="${m.status} ${first.id===m.id?'upcoming':''}" ${active?.id===m.id?'aria-current="step"':''} aria-label="${monthLabel(m.id)} · ${monthStates[m.status]}"></a>`).join('')}</div>
     <div class="road-grid"><div>
     <nav class="tabs" aria-label="Roadmap phases">${tabs}</nav>
-    <div class="months">${list}</div>
+    <div class="months">${list}</div></div>
+    ${aside}
     <details><summary>How we spend our time</summary>
       <h3>${title}</h3>${['Learning','Practical activities','Collaboration','Entrepreneurship'].map((text,i)=>`<p class="metric">${text} <b>${weights[i]}%</b></p>`).join('')}
       <p>These targets adjust around exams and available resources.</p>
-    </details></div>${aside}</div>
+    </details></div>
     </div>`);
 }
 
 function card(e) {
   return `<a class="card" href="${eventLink(e)}">
     <div class="cover">${art(e.art, '', true)}</div>
-    <p class="eyebrow">${monthLabel(e.month)} &nbsp; / &nbsp; ${h(e.kind)}</p>
-    <h2>${h(e.title)} ${arrow}</h2>
+    <p class="eyebrow"><span>${monthLabel(e.month)}</span> / <span>${h(e.kind)}</span></p>
+    <h2><span>${h(e.title)}</span> ${arrow}</h2>
     <p>${h(e.status === 'completed' ? e.recap.slice(0,100)+(e.recap.length>100?'…':'') : e.summary)}</p>
     ${e.starts ? `<p class="when">${schedule(e.starts)}</p>` : ''}
   </a>`;
@@ -130,7 +131,7 @@ function eventsView({planned, completed}, past) {
 
 function recaps({completed,work}) {
   return page('Recaps', 'Recaps', `<div class="wrap section">
-    <div class="heading"><h1>What we did.</h1>${button('/events','Upcoming events','plain')}</div>
+    <div class="heading"><h1>What we did.</h1>${completed.length ? button('/events','Upcoming events','plain') : ''}</div>
     ${completed.length ? `<div class="cards">${completed.map(card).join('')}</div>` :
       empty('We’ll share what students made and learned after each event.', '/events','See what’s planned')}
     <section id="work" class="work"><h2>Student work.</h2>
@@ -152,7 +153,7 @@ function eventView(e, data) {
   if (e.lab && !isPast) return labView(e.lab, e.title, back, info, e.description);
   return page(isPast?'Recaps':'Events', e.title, `<div class="wrap section event-page">
     <p class="crumb">${back}</p><div class="split">
-    <div class="poster">${art(e.art,'',true)}</div><div>
+    <div class="event-copy">
       <p class="eyebrow">${isPast?'Completed':'Upcoming'}</p>
       <h1 class="medium">${h(e.title)}</h1>
       <p class="lead prose">${h(isPast ? e.recap : e.description)}</p>
@@ -160,7 +161,7 @@ function eventView(e, data) {
       ${info}
       ${related.length?button('/recaps#work','Student work','plain'):''}
       ${e.lab?button('/labs/'+e.lab,'Try the activity'):''}
-    </div></div></div>`);
+    </div><div class="poster">${art(e.art,'',true)}</div></div></div>`);
 }
 
 export function publicView(path, params, data) {
