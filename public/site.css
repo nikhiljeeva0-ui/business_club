@@ -909,7 +909,7 @@ body:is(.business,.marketing,.startup,.budget) .btn:hover:not(.plain) { backgrou
 .contact-link:hover .arrow { transform:translate(2px,-2px) rotate(-45deg) }
 .cinema {
   position:relative; isolation:isolate; display:grid; place-items:center; text-align:center; overflow:hidden;
-  width:var(--film-width); margin:var(--edge) auto 0; min-height:clamp(590px,87svh,975px); border-radius:var(--radius) var(--radius) 0 var(--radius);
+  width:var(--film-width); margin:var(--edge) auto 0; min-height:clamp(590px,87svh,975px); border-radius:var(--radius);
   background:#101522; color:white; padding:clamp(110px,9vw,168px) 20px clamp(112px,9vw,168px);
 }
 .film-layer,.film-layer video,.cinema::before { position:absolute; inset:0; width:100%; height:100% }
@@ -954,20 +954,6 @@ body:is(.business,.marketing,.startup,.budget) .btn:hover:not(.plain) { backgrou
 .film-meter i::after { display:block; content:''; width:100%; height:100%; background:var(--gold); transform-origin:left; transform:scaleX(var(--played,0)) }
 .scroll-hint { display:grid; place-items:center; position:absolute; left:50%; bottom:22px; transform:translateX(-50%); width:46px; height:54px }
 .scroll-hint .arrow { width:27px; height:27px; transform:rotate(90deg); animation:invite 1.8s infinite ease-in-out }
-.club-stats {
-  display:flex; align-items:center; position:absolute; right:0; bottom:0; border-top-left-radius:var(--radius);
-  background:var(--paper); color:var(--ink); padding:clamp(16px,1.5vw,32px) .6vw .3vw; --join:calc(var(--radius) * .86);
-}
-.club-stats::before,.club-stats::after {
-  content:''; position:absolute; width:var(--join); height:var(--join); pointer-events:none;
-  background:radial-gradient(circle at top left,transparent calc(100% / 1.414 - .6px),var(--paper) calc(100% / 1.414 + .2px));
-}
-.club-stats::before { bottom:0; right:calc(100% - .5px) }
-.club-stats::after { right:0; bottom:calc(100% - .5px) }
-.club-stats a { font-size:clamp(.9rem,1.16vw,1.25rem); line-height:1.25; width:clamp(108px,9.8vw,190px); color:var(--quiet) }
-.club-stats a+a { border-left:1px solid var(--line) }
-.club-stats b { display:block; font-size:2.32em; line-height:1; color:var(--ink); margin-bottom:.12em; letter-spacing:-.055em; transition:color .3s,transform .35s var(--ease) }
-.club-stats a:hover b { color:var(--accent); transform:translateY(-3px) }
 .home .tracks { border:0; padding-top:clamp(36px,4.85vw,88px) }
 .manifesto {
   display:grid; grid-template-columns:1fr 1fr; align-items:center; gap:4%; min-height:min(76svh,790px);
@@ -1016,9 +1002,6 @@ body:is(.business,.marketing,.startup,.budget) .btn:hover:not(.plain) { backgrou
   .film-title .btn:not(.plain) { padding-inline:1.18em }
   .film-title .arrow { width:17px }
   .scroll-hint { display:none }
-  .club-stats { padding:14px 0 1px }
-  .club-stats a { width:clamp(70px,19vw,100px); font-size:.8rem }
-  .club-stats b { font-size:2em }
   .film-controls { bottom:17px; gap:10px }
   #film-toggle { width:44px; height:44px }
   .film-caption { min-width:0; font-size:.78rem }

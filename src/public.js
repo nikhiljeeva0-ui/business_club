@@ -47,10 +47,6 @@ function home({months, planned, completed}, params) {
         </div>
       </div>
       <a class="scroll-hint" href="#tracks" aria-label="Scroll to the tracks">${arrow}</a>
-      <div class="club-stats">
-        <a href="#tracks"><b>${Object.keys(tracks).length}</b>Tracks</a>
-        <a href="/roadmap"><b>${months.length}</b>Months</a>
-      </div>
     </section>
     ${trackLinks()}
     <section class="wrap manifesto" aria-label="How we work">

@@ -328,8 +328,12 @@ test('the home film has controls, poster, scroll sequence and seekable local med
   assert.match(home,/<video id="campus-film" muted playsinline loop preload="none" poster="\/media\/campus\.webp"/);
   assert.match(home,/aria-controls="campus-film" aria-label="Play video"/);
   assert.match(home,/Find a problem\.[\s\S]*Form a team\.[\s\S]*Test the idea\./);
-  assert.match(home,/href="#tracks"><b>5<\/b>Tracks/);
-  assert.match(home,/href="\/roadmap"><b>12<\/b>Months/);
+  assert.doesNotMatch(home,/club-stats/);
+  assert.match(home,/href="#tracks">Explore tracks/);
+  assert.match(home,/href="\/roadmap">View roadmap/);
+  const css=await html('/site.css');
+  assert.doesNotMatch(css,/\.club-stats/);
+  assert.match(css,/\.cinema\s*\{[^}]*border-radius:\s*var\(--radius\);/);
   assert.equal((await get('/film.js')).status,200);
   assert.equal((await get('/media/campus.webp')).headers.get('content-type'),'image/webp');
   const clip=await get('/media/campus.mp4',{range:'bytes=0-31'});
