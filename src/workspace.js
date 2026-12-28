@@ -21,7 +21,7 @@ export function loginPage(message='') {
     <form method="post" action="/club/login" class="editor">
       ${brand}<p class="eyebrow">President only</p><h1>Admin panel</h1>
       ${message?`<p role="alert">${h(message)}</p>`:''}
-      <label>Username<input name="username" autocomplete="username" maxlength="40" required></label>
+      <label>Username<input name="username" autocapitalize="none" spellcheck="false" autocomplete="username" maxlength="40" required></label>
       <label>Password<input type="password" autocomplete="current-password" name="password" maxlength="256" required></label>
       <button class="btn">Sign in</button><a class="text-link" href="/">← Student view</a>
     </form></main>`,'private');

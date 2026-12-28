@@ -13,7 +13,7 @@ for (const dir of ['src','public','tools','test','api']) {
 }
 for (const file of [
   ...['club','charge','plaster',...Object.keys(artwork)].map(name=>'art/'+name+'.webp'),
-  'mark.svg','site.js','intro.js','site.css',
+  'mark.svg','site.js','film.js','intro.js','site.css','media/campus.mp4','media/campus.webp',
   'fonts/DMSans-400.woff','fonts/DMSans-700.woff','fonts/Fraunces-400.woff'
 ]) {
   if (!statSync('public/'+file).size) throw Error('Empty asset '+file);
@@ -34,12 +34,3 @@ for (const entry of parts) {
   cpSync(entry,'dist/'+entry,{recursive:true});
 }
 console.log('Validated code, artwork and public pages. Server build ready in dist/.');
-
-if (process.env.VERCEL==='1' && process.env.VERCEL_ENV==='production' &&
-    (process.env.BLOB_STORE_ID || process.env.BLOB_READ_WRITE_TOKEN) && !process.env.CLUB_MEMBERS) {
-  const { privateStore }=await import('../src/cloud-store.js');
-  if (!await privateStore.load()) {
-    const { prepareInvitation }=await import('../src/enrollment.js');
-    await prepareInvitation();
-  }
-}

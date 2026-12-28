@@ -19,21 +19,50 @@ function home({months, planned, completed}, params) {
   const calendar = planned.filter(e=>!isPractice(e));
   const focus = months.find(m=>m.status==='current') || months.find(m=>m.status==='planned') || months[11];
   return page('Home', 'Home', `
-    <section class="wrap front">
-      <div class="front-copy">
-        <p class="eyebrow"><span></span> PW Institute of Innovation</p>
-        <h1 aria-label="Big ideas. Built together."><span>Big ideas.</span> <span>Built <em><span>to</span><span>ge</span><span>ther.</span></em></span></h1>
-        <p class="intro-text">We’re the PW IOI Business Club. We solve business cases, run campaigns and build ventures on campus.</p>
+    <section class="cinema" aria-label="PW IOI Business Club">
+      <div class="film-layer">
+        <video id="campus-film" muted playsinline loop preload="none" poster="/media/campus.webp" aria-hidden="true"
+          src="/media/campus.mp4"></video>
+      </div>
+      <div class="film-title">
+        <h1 aria-label="Big ideas. Built together.">
+          <span><b>Big ideas.</b></span>
+          <span><b>Built <em>together.</em></b></span>
+        </h1>
+        <p>We’re the PW IOI Business Club. We solve business cases,<br> run campaigns and build ventures on campus.</p>
         <div class="actions">
           <a class="btn" href="#tracks">Explore tracks ${arrow}</a>
           ${button('/roadmap','View roadmap','plain')}
         </div>
       </div>
-      <figure class="students">
-        <img src="/art/club.webp" width="1448" height="1086" fetchpriority="high" alt="Three students sharing an idea over a sketchbook and laptop">
-      </figure>
+      <div class="film-controls" hidden>
+        <button type="button" id="film-toggle" aria-controls="campus-film" aria-label="Play video">
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="currentColor">
+            <path class="play-icon" d="M7 4 20 12 7 20Z"/><path class="pause-icon" d="M6 5h4v14H6zm8 0h4v14h-4z"/>
+          </svg>
+        </button>
+        <div class="film-caption" aria-hidden="true">
+          <span>Find your people.</span>
+          <div class="film-meter"><i></i><i></i><i></i><i></i></div>
+        </div>
+      </div>
+      <a class="scroll-hint" href="#tracks" aria-label="Scroll to the tracks">${arrow}</a>
+      <div class="club-stats">
+        <a href="#tracks"><b>${Object.keys(tracks).length}</b>Tracks</a>
+        <a href="/roadmap"><b>${months.length}</b>Months</a>
+      </div>
     </section>
     ${trackLinks()}
+    <section class="wrap manifesto" aria-label="How we work">
+      <figure class="students">
+        <img src="/art/club.webp" width="1448" height="1086" loading="lazy" alt="Three students sharing an idea over a sketchbook and laptop">
+      </figure>
+      <div class="manifesto-copy">
+        <p class="eyebrow">From idea to launch</p>
+        <h2><span>Find a problem.</span> <span>Form a team.</span> <span>Test the idea.</span></h2>
+        <a class="text-link" href="/labs/startup">Try the startup challenge ${arrow}</a>
+      </div>
+    </section>
     <section class="year-band reveal"><div class="wrap">
       <div class="heading"><p class="eyebrow">The club roadmap</p><span>${count(months)}</span></div>
       <h2><span>Learn together.</span> <span>Build together.</span> <span><em>Grow together.</em></span></h2>
@@ -57,7 +86,7 @@ function home({months, planned, completed}, params) {
         <p>We plan to work with other clubs on research, promotion and events. Each team keeps its own voice and shares the credit.</p>
         ${button('/roadmap?month=7#focus','Explore partnerships','plain')}</div>
     </section>
-    ${connect(params.get('sent')==='1')}`, { intro: intro() });
+    ${connect(params.get('sent')==='1')}`, { theme:'home', intro: intro() });
 }
 
 

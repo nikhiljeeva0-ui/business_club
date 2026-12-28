@@ -84,40 +84,29 @@ test('an unavailable production store cannot silently roll back to the seed plan
   assert.equal((await request('/roadmap')).status,503);
 });
 
-test('the private setup code can claim the first account only once',async t=>{
-  let record=null;
-  const code=randomBytes(24).toString('base64url');
-  const store={
-    load:async()=>structuredClone(record),
-    verifyInvitation:async input=>input===code,
-    async save(state,etag) {
-      assert.equal(record?.etag,etag);
-      record={state:structuredClone(state),etag:randomBytes(8).toString('hex')};
-    }
-  };
-  const request=await client(t,{VERCEL_ENV:'production',BLOB_STORE_ID:'private'},store);
+test('the president signs in directly and registration is unavailable',async t=>{
+  const db=openDatabase(':memory:');
   const password=randomBytes(24).toString('hex');
-  const fields={username:'editor',password,confirm:password,code};
-  const setup=await (await request('/club')).text();
-  assert.match(setup,/Create president account/);
-  assert.ok(!setup.includes(code));
-  assert.equal((await request('/club/setup',{...fields,code:'incorrect'})).status,400);
-  assert.equal((await request('/club/setup',{...fields,confirm:'other'})).status,400);
-  assert.equal(record,null);
-  assert.equal((await request('/club/setup',fields)).status,303);
-  assert.ok(!JSON.stringify(record).includes(code));
-  assert.ok(!JSON.stringify(record).includes(password));
-  assert.equal((await request('/club/setup',fields)).status,401);
-  const signIn=await (await request('/club')).text();
-  assert.match(signIn,/Sign in/);
-  const signedIn=await request('/club/login',{username:fields.username,password});
-  assert.equal(signedIn.status,303);
-  const cookie=signedIn.headers.get('set-cookie').split(';')[0];
-  assert.match(await (await request('/club/events',null,cookie)).text(),/New event/);
-  assert.ok(!(await (await request('/')).text()).includes(record.state.first.editor));
+  await setPassword(db,'ChairPerson',password);
+  const hash=db.prepare('SELECT password FROM members').get().password;
+  db.close();
+  const store={load:async()=>null,save:async()=>{}};
+  const base={VERCEL_ENV:'production',BLOB_STORE_ID:'private'};
+  const unconfigured=await client(t,base,store);
+  assert.equal((await unconfigured('/club')).status,503);
+  assert.equal((await unconfigured('/club/setup',{})).status,404);
+  const request=await client(t,{...base,CLUB_MEMBERS:JSON.stringify({ChairPerson:hash})},store);
+  const page=await (await request('/club')).text();
+  assert.match(page,/Sign in/);
+  assert.doesNotMatch(page,/Create president account|Setup code|ChairPerson|club-setup/);
+  assert.equal((await request('/club/setup')).status,404);
+  assert.equal((await request('/club/setup',{username:'other',password})).status,404);
+  assert.equal((await request('/club/login',{username:'chairperson',password})).status,401);
+  assert.equal((await request('/club/login',{username:'ChairPerson',password:'wrong'})).status,401);
+  assert.equal((await request('/club/login',{username:'ChairPerson',password})).status,303);
 });
 
-test('the private inbox survives first setup and new functions without sharing the club snapshot',async t=>{
+test('the private inbox survives the first login and new functions without sharing the club snapshot',async t=>{
   function storage() {
     let record=null;
     return {
@@ -128,9 +117,13 @@ test('the private inbox survives first setup and new functions without sharing t
       }
     };
   }
-  const code=randomBytes(24).toString('base64url');
-  const store={...storage(),inbox:storage(),verifyInvitation:async s=>s===code};
-  const env={VERCEL_ENV:'production',BLOB_STORE_ID:'private'};
+  const db=openDatabase(':memory:');
+  const password=randomBytes(24).toString('hex');
+  await setPassword(db,'chair',password);
+  const hash=db.prepare('SELECT password FROM members').get().password;
+  db.close();
+  const store={...storage(),inbox:storage()};
+  const env={VERCEL_ENV:'production',BLOB_STORE_ID:'private',CLUB_MEMBERS:JSON.stringify({chair:hash})};
   const request=await client(t,env,store);
   const msg={name:'Student',email:'one@example.test',topic:'Collaboration',message:'A private idea'};
   const preview=await client(t,{...env,VERCEL_ENV:'preview'},store);
@@ -139,10 +132,7 @@ test('the private inbox survives first setup and new functions without sharing t
   assert.equal((await request('/api/index?route=connect',msg)).status,303);
   assert.equal(await store.load(),null);
   assert.equal((await store.inbox.load()).state.messages.length,1);
-  const password=randomBytes(24).toString('hex');
-  const fields={username:'chair',password,confirm:password,code};
-  assert.equal((await request('/club/setup',fields)).status,303);
-  const login=await request('/club/login',fields);
+  const login=await request('/club/login',{username:'chair',password});
   const session=login.headers.get('set-cookie').split(';')[0];
   const fresh=await client(t,env,store);
   const html=await (await fresh('/club/inbox',null,session)).text();

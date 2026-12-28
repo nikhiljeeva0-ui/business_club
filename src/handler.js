@@ -4,7 +4,6 @@ import { publicView } from './public.js';
 import { loginPage, workspace, save } from './workspace.js';
 import { problem, HttpError } from './layout.js';
 
-import { setupPage, enroll } from './enrollment.js';
 import { readPublic } from './database.js';
 
 async function formData(req, origin, limit=200000) {
@@ -30,7 +29,7 @@ async function formData(req, origin, limit=200000) {
 }
 
 export function createHandler(db, {
-  origin, assets=new Map(), login=loginLimit(), persist=async()=>{}, membersEnabled=true, setup=null,
+  origin, assets=new Map(), login=loginLimit(), persist=async()=>{}, membersEnabled=true,
   president, openInbox=async()=>async()=>{}
 }={}) {
   if (origin && (!/^https?:\/\//.test(origin) || new URL(origin).origin!==origin)) {
@@ -66,23 +65,31 @@ export function createHandler(db, {
       const asset=assets.get(path);
       if(asset) {
         res.setHeader('Cache-Control',asset.type.startsWith('text/')?'no-cache':'public, max-age=3600');
+        if (asset.type==='video/mp4') {
+          // The Vercel CDN serves production assets. Support seeking on the local Node server too.
+          const size=asset.body.length;
+          res.setHeader('Accept-Ranges','bytes');
+          const range=/^bytes=(\d+)-(\d*)$/.exec(req.headers.range || '');
+          if (range) {
+            const start=Number(range[1]);
+            const end=range[2] ? Math.min(size-1,Number(range[2])) : size-1;
+            if (start>end) {
+              res.setHeader('Content-Range','bytes */'+size);
+              return send(416,'',asset.type);
+            }
+            res.setHeader('Content-Range',`bytes ${start}-${end}/${size}`);
+            res.setHeader('Content-Length',end-start+1);
+            return send(206,asset.body.subarray(start,end+1),asset.type);
+          }
+          res.setHeader('Content-Length',size);
+        }
         return send(200,asset.body,asset.type);
       }
       if (!privatePage) return send(200,publicView(path,url.searchParams,readPublic(db)));
       res.setHeader('X-Robots-Tag','noindex, nofollow');
-      if (setup && !membersEnabled) {
-        if (get) return path==='/club' ? send(200,setupPage()) : redirect('/club');
-        if (path!=='/club/setup') throw new HttpError(403,'President setup required.');
-        const form=await formData(req,origin);
-        const accepted=await login(req.socket?.remoteAddress,async()=>
-          (await enroll(db,form,setup)) || null);
-        if (accepted===false) return send(429,setupPage('Too many attempts. Try again later.'));
-        if (!accepted) return send(400,setupPage('Check the code, username and matching passwords.'));
-        await persist();
-        return redirect('/club');
-      }
+      if (path==='/club/setup') throw new HttpError(404,'This page is unavailable.');
       if (!membersEnabled) {
-        return send(503,problem(503,'The private club workspace is awaiting setup. Student pages are open.'));
+        return send(503,problem(503,'President sign-in is unavailable. Student pages are open.'));
       }
       const current=session(db,req);
       const user=current && isPresident(db,current.username,president) ? current : null;

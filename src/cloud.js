@@ -21,24 +21,14 @@ export function cloudHandler(env, store=privateStore) {
       }
       const origin=env.PUBLIC_ORIGIN || 'https://'+req.headers.host;
       const current=connected ? await store.load() : null;
-      // An explicit membership list takes precedence over the initial account.
-      const managed=!!env.CLUB_MEMBERS;
-      const first=managed ? null : current?.state.first;
-      const accounts=managed ? env.CLUB_MEMBERS : first && JSON.stringify(first);
-      const membersEnabled=connected && addMembers(db,accounts);
-      const setup=connected && !current && !managed ? store.verifyInvitation : null;
+      // Only server-provisioned accounts grant access. Ignore any legacy account in storage.
+      const membersEnabled=connected && addMembers(db,env.CLUB_MEMBERS);
+      const names=membersEnabled ? Object.keys(JSON.parse(env.CLUB_MEMBERS)) : [];
+      const president=env.CLUB_PRESIDENT ?? (names.length===1 ? names[0] : undefined);
       if (current) restore(db,current.state);
       async function persist() {
-        if (!membersEnabled && !setup) throw Error('Workspace disabled');
-        const state=snapshot(db);
-        if (!managed) {
-          const user=db.prepare('SELECT username,password FROM members').get();
-          if (!user) throw Error('Missing first member');
-          state.first={ [user.username]:user.password };
-        }
-        // The first claim is create-only. Any subsequent request sees current
-        // and no longer accepts an invitation, including concurrent claims.
-        await store.save(state,current?.etag);
+        if (!membersEnabled) throw Error('Workspace disabled');
+        await store.save(snapshot(db),current?.etag);
       }
       // Only validated submissions and authenticated inbox requests read private messages.
       async function openInbox() {
@@ -53,7 +43,7 @@ export function cloudHandler(env, store=privateStore) {
         return ()=>store.inbox.save({schema:1,messages:db.prepare('SELECT * FROM messages').all()},record?.etag);
       }
       await createHandler(db,{
-        origin,login,persist,membersEnabled,setup,openInbox,president:env.CLUB_PRESIDENT
+        origin,login,persist,membersEnabled,openInbox,president
       })(req,res);
     } catch {
       // Never replace existing data with the initial plan after a failed read.

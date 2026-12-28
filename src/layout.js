@@ -27,9 +27,9 @@ export function document(title, body, mode='', isHome=false) {
   <link rel="icon" href="/mark.svg?v=3">
   <link rel="preload" href="/fonts/DMSans-700.woff" as="font" type="font/woff" crossorigin>
   <link rel="preload" href="/fonts/Fraunces-400.woff" as="font" type="font/woff" crossorigin>
-  ${isHome ? '<link rel="preload" href="/art/club.webp" as="image"><script src="/intro.js?v=4"></script>' : ''}
-  <link rel="stylesheet" href="/site.css?v=4">
-  <script src="/site.js?v=4" type="module"></script>
+  ${isHome ? '<link rel="preload" href="/media/campus.webp" as="image"><script src="/intro.js?v=5"></script>' : ''}
+  <link rel="stylesheet" href="/site.css?v=5">
+  <script src="/site.js?v=5" type="module"></script>
 </head><body class="${mode}">${body}</body></html>`;
 }
 
@@ -38,7 +38,9 @@ export function page(active, title, body, { theme='', intro='' }={}) {
   const nav = pages.map(([href, name]) =>
     `<a href="${href}" ${active === name ? 'aria-current="page"' : ''}>${name}</a>`).join('');
   return document(title, `${intro}<a class="skip" href="#main">Skip to content</a>
-    <header id="top" class="top"><div class="wrap mast">${brand}<nav aria-label="Main">${nav}</nav></div></header>
+    <header id="top" class="top"><div class="wrap mast">${brand}<nav aria-label="Main">${nav}</nav>
+      ${intro?`<a class="contact-link" href="#connect">Connect ${arrow}</a>`:''}</div></header>
+    <div class="page-progress" aria-hidden="true"></div>
     <main id="main">${body}</main>
     <footer class="wrap">${brand}
       <nav aria-label="Club links">

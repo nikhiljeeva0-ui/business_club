@@ -1,10 +1,9 @@
 import { get, put, BlobPreconditionFailedError } from '@vercel/blob';
-import { verifyInvitation } from './enrollment.js';
 import { checkName } from './auth.js';
 import { transaction } from './database.js';
 import { HttpError } from './layout.js';
 
-// Keep student messages separate from account setup, sessions and the schedule.
+// Keep student messages separate from sessions and the schedule.
 const tables = ['months', 'events', 'work', 'notes'];
 
 const versionedStore = pathname => ({
@@ -31,7 +30,6 @@ const versionedStore = pathname => ({
 
 export const privateStore = {
   ...versionedStore('pw-ioi/club-v1.json'),
-  verifyInvitation,
   inbox:versionedStore('pw-ioi/inbox-v1.json')
 };
 

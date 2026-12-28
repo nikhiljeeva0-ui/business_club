@@ -1,5 +1,10 @@
+import { campusFilm, scrollMotion } from './film.js?v=5';
+
 const find = selector => document.querySelector(selector);
-const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const motion=matchMedia('(prefers-reduced-motion: reduce)');
+const reduced=motion.matches;
+if (find('#campus-film')) campusFilm(find('#campus-film'),motion);
+scrollMotion(motion);
 const money = new Intl.NumberFormat('en-IN', {maximumFractionDigits: 2});
 const rupees = value => '₹' + money.format(value);
 

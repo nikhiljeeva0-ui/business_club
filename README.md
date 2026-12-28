@@ -6,19 +6,13 @@ A student-facing programme and a private workspace for the Business Club at PW I
 
 [Open the production site](https://businessclub-one.vercel.app). The connected Vercel project builds the `main` branch. The build command is `npm run build`. Only `public/` is served as static content. Rewrites send the student pages and club workspace to `api/index.js` on Node.js 24.
 
-### Set up the president’s account
+### President sign-in
 
-1. Open the Vercel project’s **Storage** tab, then the private **pw-ioi-business-club** store. In **Browser**, download `club-setup.txt`. Keep the code private.
-2. Open [the club workspace](https://businessclub-one.vercel.app/club). Enter the code, choose your username and set your password. Sign in on the next screen.
-3. Delete your downloaded copy. The first successful registration disables the code immediately. The file is set to expire after seven days. If an unused file expires, redeploy production to generate another.
+The [admin panel](https://businessclub-one.vercel.app/club) accepts the configured president’s username and password directly. Both are case-sensitive in production. The application has no setup code or browser-based registration. Credentials from older storage snapshots are ignored.
 
-There is no open sign-up. The president needs the private setup code from the Vercel project owner. The footer link leads to setup until the account is claimed, then to sign-in. The initial password is stored as a salted scrypt hash in the private snapshot. The code and password never belong in Git or chat.
+To change the password or hand the club over, use a fresh local database on a trusted machine. Run `npm ci`, then `npm run member -- add president` with your chosen username. Run `node tools/member.js export` to generate a JSON object of usernames and salted scrypt hashes. Keep it private.
 
-### Change president or recover access
-
-The single account created with the private code is the president. To replace it, use a fresh local database on a trusted machine, run `npm ci`, then `npm run member -- add president`. Run `node tools/member.js export` to generate a JSON object of usernames and salted password hashes.
-
-Set `CLUB_MEMBERS` to that JSON object in **Settings → Environment Variables** for **Production**, mark it sensitive and redeploy. This replaces the initial account. If multiple accounts exist, set `CLUB_PRESIDENT` to the president’s username. Without an explicit selection, a multi-account installation blocks all sign-ins. The app checks the selection on existing sessions too. For a handover, remove old credentials from the configuration and retire obsolete deployments. Use `{}` to disable sign-in.
+Set the production-only sensitive variable `CLUB_MEMBERS` to that JSON object in **Vercel → Settings → Environment Variables**, then redeploy. Keep only the president’s account. If a legacy installation has multiple accounts, `CLUB_PRESIDENT` must name exactly one authorised login. The app checks this on existing sessions too. Retire outdated deployments during account changes. An empty object disables sign-in.
 
 The private production Blob store is connected using Vercel's default storage variables. A request loads a snapshot into an isolated SQLite database. Each write checks the last ETag before saving. Two simultaneous updates can trigger a conflict, which requires reloading the form. Preview deployments use the initial plan and cannot edit production through the app. Local database edits do not automatically transfer to Vercel.
 
@@ -26,7 +20,7 @@ The private production Blob store is connected using Vercel's default storage va
 
 Students can [connect with the president](https://businessclub-one.vercel.app/#connect) without an account. The form requests a name, email, topic, message and optional course and year. Submissions go directly to **Admin panel → Inbox**. The president can open a reply in their email app, mark a message handled, reopen it, or permanently delete it. Email delivery is manual. **Download CSV** exports the inbox for import into a private Google Sheet. There is no automatic Google sync.
 
-Production stores these messages separately in the private `pw-ioi/inbox-v1.json` blob. A student can submit before the president claims the account. The public timetable never includes these records. Previews cannot submit. On a single server, messages live in the local SQLite database. Treat the database, storage access, backups and exported files as private student data. Remove messages and copies when no longer needed.
+Production stores these messages separately in the private `pw-ioi/inbox-v1.json` blob. The public timetable never includes these records. Previews cannot submit. On a single server, messages live in the local SQLite database. Treat the database, storage access, backups and exported files as private student data. Remove messages and copies when no longer needed.
 
 The small-club inbox holds up to 1,000 messages. Delete resolved messages to make space. Within ten minutes, the form deduplicates identical notes and accepts up to three messages per email address and sixty overall. If delivery fails, the enhanced form retains the text for a retry. The app does not verify ownership of email addresses.
 
@@ -61,6 +55,14 @@ If two tabs edit the same entry, the second save prompts a reload. In Events, se
 The homepage introduces five tracks. Business has a coffee stall pricing case and Marketing has a campaign poster builder. Startups follows an idea through five stages. Finance has a budget worksheet. Trading has 25 fictional sessions and a paper trade exercise. Each activity connects to the roadmap, the public event list and the next track. The practice activities run in the browser and retain no student data. The club welcome plays once per tab and skips on a key, tap or reduced-motion preference.
 
 The Events page puts undated Trading floor simulations and Zero to Hero startup programmes in Practice activities. Assigning a date moves them into the calendar. The home page shows up to four upcoming calendar entries, prioritising scheduled dates. The club workspace can attach any of the five activities to an event.
+
+## Homepage video and animation
+
+The homepage plays a locally hosted, silent, 16-second MP4 montage after the welcome. It pauses when off screen or in a background tab. Visitors can pause and resume manually. Reduced motion or a browser data-saving preference starts the video paused. A local poster works without JavaScript. The page uses natural scrolling to animate the title, illustration and colour fills.
+
+The montage and poster use illustrative stock footage under the [Pexels licence](https://www.pexels.com/license/). The people shown do not represent actual club members. Sources include Yan Krukau’s [library](https://www.pexels.com/video/8199398/), [discussion](https://www.pexels.com/video/8196807/) and [class project](https://www.pexels.com/video/8198508/) clips, and Diva Plavalaguna’s [group cheer](https://www.pexels.com/video/6193681/).
+
+To use club footage, replace `public/media/campus.mp4` and `public/media/campus.webp`. Four equal scenes drive the captions in `public/film.js`. Keep the video silent and obtain permission from all participants.
 
 ## Local account management
 

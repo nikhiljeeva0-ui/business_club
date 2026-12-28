@@ -6,7 +6,7 @@ import { createHandler } from './handler.js';
 
 const types = {
   '.css':'text/css', '.js':'text/javascript', '.svg':'image/svg+xml',
-  '.woff':'font/woff', '.webp':'image/webp'
+  '.woff':'font/woff', '.webp':'image/webp', '.mp4':'video/mp4'
 };
 
 function loadAssets() {

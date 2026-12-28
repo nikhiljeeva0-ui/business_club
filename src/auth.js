@@ -26,8 +26,7 @@ export async function setPassword(db, input, password) {
   });
 }
 
-// The account claimed with the private invitation is the president. With
-// multiple provisioned accounts, require an explicit choice and fail closed.
+// With multiple provisioned accounts require an explicit president and fail closed.
 export function isPresident(db, name, configured) {
   if (configured!==undefined) return name===configured.trim().toLowerCase();
   const accounts=db.prepare('SELECT username FROM members LIMIT 2').all();
@@ -40,6 +39,7 @@ export async function signIn(db, username, password, president) {
   const [salt, encoded] = (user?.password ?? dummy).split(':');
   const key = await derive(password.slice(0, 257), salt, 64, options);
   if (!timingSafeEqual(key, Buffer.from(encoded, 'hex')) || !user) return null;
+  if (president!==undefined && username!==president) return null;
   const token = randomBytes(32).toString('hex');
   return transaction(db, () => {
     if (!isPresident(db,name,president)) return null;

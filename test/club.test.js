@@ -22,7 +22,7 @@ async function fixture(t, member=false) {
     db.close();
   });
   let cookie='',csrf='';
-  const get=path=>fetch(origin+path,{redirect:'manual',headers:{cookie}});
+  const get=(path,headers={})=>fetch(origin+path,{redirect:'manual',headers:{cookie,...headers}});
   const html=async path=>{
     const res=await get(path);
     assert.equal(res.status,200,path);
@@ -320,4 +320,22 @@ test('multiple accounts require a designated president, even with a previously v
   assert.equal((await get('/club/inbox')).status,303);
   assert.equal((await post('/club/events/new',event)).status,401);
   assert.equal((await post('/club/login',{username:'another',password:second})).status,401);
+});
+
+test('the home film has controls, poster, scroll sequence and seekable local media',async t=>{
+  const {get,html}=await fixture(t);
+  const home=await html('/');
+  assert.match(home,/<video id="campus-film" muted playsinline loop preload="none" poster="\/media\/campus\.webp"/);
+  assert.match(home,/aria-controls="campus-film" aria-label="Play video"/);
+  assert.match(home,/Find a problem\.[\s\S]*Form a team\.[\s\S]*Test the idea\./);
+  assert.match(home,/href="#tracks"><b>5<\/b>Tracks/);
+  assert.match(home,/href="\/roadmap"><b>12<\/b>Months/);
+  assert.equal((await get('/film.js')).status,200);
+  assert.equal((await get('/media/campus.webp')).headers.get('content-type'),'image/webp');
+  const clip=await get('/media/campus.mp4',{range:'bytes=0-31'});
+  assert.equal(clip.status,206);
+  assert.equal(clip.headers.get('content-type'),'video/mp4');
+  assert.match(clip.headers.get('content-range'),/^bytes 0-31\/\d+$/);
+  assert.match(Buffer.from(await clip.arrayBuffer()).toString('latin1'),/ftyp/);
+  assert.equal((await get('/media/campus.mp4',{range:'bytes=100000000-'})).status,416);
 });

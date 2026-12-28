@@ -6,7 +6,9 @@ try {
     sessionStorage.setItem(key,'seen');
     const root=document.documentElement;
     function finish() {
+      if (!root.classList.contains('opening')) return;
       root.classList.remove('opening','revealing');
+      document.dispatchEvent(new Event('club-ready'));
       document.removeEventListener('keydown',finish);
       document.removeEventListener('pointerdown',finish);
       document.removeEventListener('wheel',finish);
