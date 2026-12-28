@@ -16,31 +16,23 @@ function home({months, planned, completed, highlights=[]}, params) {
   const calendar = planned.filter(e=>!isPractice(e));
   const focus = months.find(m=>m.status==='current') || months.find(m=>m.status==='planned') || months[11];
   return page('Home', 'Home', `
-    <section class="wrap cover-story" aria-label="PW IOI Business Club">
-      <div>
-        <p class="edition-label">PW Institute of Innovation &nbsp; / &nbsp; 2026–27</p>
-        <h1><span>Learn Together,</span><span>Build Together,</span><span><em>Grow Together</em></span></h1>
-        <p class="dek">Solve a business case, launch a campaign or build a venture with students on campus.</p>
-        <div class="story-links">
-          <a class="join" href="#tracks">Explore tracks ${arrow}</a>
-          <a href="/roadmap">View roadmap ${arrow}</a>
+    <section class="cinema" aria-label="PW IOI Business Club">
+      <div class="film-layer">
+        <video id="campus-film" muted playsinline loop preload="none" poster="/media/campus.webp" aria-hidden="true"
+          src="/media/campus.mp4"></video>
+      </div>
+      <div class="film-title">
+        <h1>
+          <span><b>Learn Together,</b></span>
+          <span><b>Build Together,</b></span>
+          <span><b><em>Grow Together</em></b></span>
+        </h1>
+        <p>We’re the PW IOI Business Club. We solve business cases,<br> run campaigns and build ventures on campus.</p>
+        <div class="actions">
+          <a class="btn" href="#tracks">Explore tracks ${arrow}</a>
+          ${button('/roadmap','View roadmap','plain')}
         </div>
       </div>
-      <figure class="sketch">
-        <svg width="0" height="0" aria-hidden="true"><filter color-interpolation-filters="sRGB" id="inkwash">
-          <feColorMatrix type="saturate" values="0"/>
-          <feComponentTransfer>
-           <feFuncR type="table" tableValues=".035 .03 .15 .56 1 1"/>
-           <feFuncG type="table" tableValues=".115 .24 .49 .77 .955 1"/>
-           <feFuncB type="table" tableValues=".17 .295 .48 .715 .915 1"/>
-          </feComponentTransfer></filter></svg>
-        <img src="/art/club.webp" alt="Three students sharing an idea over a sketchbook and laptop" width="1448" height="1086" fetchpriority="high">
-      </figure>
-    </section>
-    ${trackLinks()}
-    <section class="wrap manifesto" aria-label="How we work">
-      <div class="cinema">
-        <video id="campus-film" muted playsinline loop preload="none" poster="/media/campus.webp" aria-hidden="true" src="/media/campus.mp4"></video>
       <div class="film-controls" hidden>
         <button type="button" id="film-toggle" aria-controls="campus-film" aria-label="Play video">
           <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="currentColor">
@@ -52,7 +44,13 @@ function home({months, planned, completed, highlights=[]}, params) {
           <div class="film-meter"><i></i><i></i><i></i><i></i></div>
         </div>
       </div>
-      </div>
+      <a class="scroll-hint" href="#tracks" aria-label="Scroll to the tracks">${arrow}</a>
+    </section>
+    ${trackLinks()}
+    <section class="wrap manifesto" aria-label="How we work">
+      <figure class="students">
+        <img src="/art/club.webp" width="1448" height="1086" loading="lazy" alt="Three students sharing an idea over a sketchbook and laptop">
+      </figure>
       <div class="manifesto-copy">
         <p class="eyebrow">From idea to launch</p>
         <h2><span>Find a problem.</span> <span>Form a team.</span> <span>Test the idea.</span></h2>

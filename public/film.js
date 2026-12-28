@@ -6,7 +6,7 @@ export function campusFilm(video,motion) {
   const caption=controls.querySelector('.film-caption span');
   const bars=[...controls.querySelectorAll('i')];
   const lines=['Find your people.','Ask a better question.','Make the first pitch.','Celebrate together.'];
-  let wanted=false;
+  let wanted=!motion.matches && !navigator.connection?.saveData;
   let visible=false,ready=!document.documentElement.classList.contains('opening'),last=-1;
   let frame=0;
 

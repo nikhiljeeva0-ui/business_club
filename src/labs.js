@@ -54,8 +54,6 @@ function budget(title) {
   return `<div class="split lab" id="budget"><div>
     <h1>${title==='Finance 101'?'Finance <em>101</em>':h(title)}</h1>
     <p class="lead">Build a sample monthly budget.</p>
-    <label class="income">Monthly income ₹ <input type="number" min="0" max="999999" id="income" value="10000"></label>
-    <p id="balance" role="status"></p>
     <div class="amounts">${parts.map((name,i)=>`
       <label><span><i></i>${name}</span><span>₹ <input type="number" min="0" max="999999" step="100" value="${[5000,3000,2000][i]}" aria-label="${name} in rupees"></span></label>`).join('')}
     </div>

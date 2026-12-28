@@ -60,7 +60,13 @@ export function illustration(key) {
 
 export function trackLinks() {
   return `<section class="wrap tracks" id="tracks" aria-labelledby="track-title">
-    <h2 id="track-title">Explore our tracks<span>.</span></h2>
+    <div class="track-heading">
+      <h2 id="track-title">Explore our tracks<span>.</span></h2>
+      <div class="actions">
+        <a class="text-link" href="/dashboard">Dashboard ${arrow}</a>
+        <a class="btn" href="/join">Join the club ${arrow}</a>
+      </div>
+    </div>
     <div class="track-grid">${Object.entries(tracks).map(([key,t])=>
       `<a href="/labs/${key}" class="track tone-${key}">
         <div class="track-front">${illustration(key)}${arrow}<h3>${t.name}</h3><span>${t.line}</span></div>

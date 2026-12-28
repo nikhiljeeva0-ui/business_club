@@ -412,3 +412,17 @@ test('team profiles, highlights and portfolios publish only approved material',a
   assert.match(await html('/portfolio?month=3'),/Prototype study/);
   assert.doesNotMatch(await html('/portfolio?month=8'),/Prototype study/);
 });
+
+test('the original video and navigation lead the home page with membership links below',async t=>{
+  const {html}=await fixture(t);
+  const home=await html('/');
+  const hero=home.split('<main id="main">')[1].trimStart().split('</section>')[0];
+  assert.match(hero,/^<section class="cinema"[^>]*>\s*<div class="film-layer">\s*<video id="campus-film"/);
+  assert.match(hero,/campus\.mp4[\s\S]+class="film-title"[\s\S]+<em>Grow Together<\/em>/);
+  assert.match(home,/class="wrap mast"[\s\S]+>Home<\/a>[\s\S]+href="#connect">Connect/);
+  assert.doesNotMatch(home,/cover-story|inkwash/);
+  for (const link of ['/join','/dashboard','/community','/portfolio']) {
+    assert.ok(home.indexOf('href="'+link+'"')>home.indexOf('id="campus-film"'));
+  }
+  assert.match(await html('/film.js'),/let wanted=!motion.matches && !navigator.connection\?\.saveData/);
+});

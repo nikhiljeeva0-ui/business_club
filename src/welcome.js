@@ -21,10 +21,10 @@ function flight() {
 
 export function intro() {
   return `<div class="splash" aria-hidden="true">
-    <div class="opening-title">
-      <div>${mark} PW IOI &nbsp; / &nbsp; 2026–27</div>
-      <strong>Business <em>Club</em></strong>
-      <p>Learn Together, Build Together, <i>Grow Together</i></p>
+    <div class="welcome">${flight()}
+      <div class="welcome-brand">${mark} PW IOI</div>
+      <strong>Business <em>Club.</em></strong>
+      <div class="paper-strips"><i></i><i></i><i></i><i></i><i></i></div>
     </div><small>Tap or press any key to skip</small>
   </div>`;
 }
@@ -35,6 +35,8 @@ export function connect(sent) {
       <div class="contact-copy">
         <h2 id="contact-title">Connect with<br> the <em>President.</em></h2>
         <p>Pitch an event, ask a question or team up on a project.</p>
+        <div class="actions membership"><a class="btn" href="/join">Join the club ${arrow}</a>
+          <a class="text-link" href="/dashboard">Dashboard ${arrow}</a></div>
         ${flight()}
       </div>
       <form id="contact-form" class="editor" method="post" action="/connect" aria-labelledby="contact-title">

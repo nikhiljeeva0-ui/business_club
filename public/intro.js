@@ -1,6 +1,6 @@
 // Leave the page available on deep links, with reduced motion or without storage.
 try {
-  const key='club-2026-27';
+  const key='club-flight-v1';
   if (!location.hash && !location.search && !matchMedia('(prefers-reduced-motion: reduce)').matches &&
       !sessionStorage.getItem(key)) {
     sessionStorage.setItem(key,'seen');
@@ -18,8 +18,8 @@ try {
     document.addEventListener('pointerdown',finish);
     document.addEventListener('wheel',finish,{passive:true});
     document.addEventListener('DOMContentLoaded',()=>{
-      setTimeout(()=>{if(root.classList.contains('opening'))root.classList.add('revealing');},1250);
-      setTimeout(finish,1800);
+      setTimeout(()=>{if(root.classList.contains('opening'))root.classList.add('revealing');},1430);
+      setTimeout(finish,1990);
     },{once:true});
     setTimeout(finish,3200);
   }

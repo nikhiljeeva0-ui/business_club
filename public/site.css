@@ -549,6 +549,9 @@ body:is(.business,.marketing,.startup,.budget) .btn:hover:not(.plain) { backgrou
 @keyframes swipe { from { transform:rotate(-2deg) scaleX(0) } }
 @keyframes float { 0%,100% { transform:translateY(0) } 50% { transform:translateY(-5px) } }
 @keyframes enter { from { opacity:0; transform:translateY(16px) } }
+@view-transition { navigation:auto }
+::view-transition-group(root) { animation-duration:.22s }
+::view-transition-new(root) { animation:enter .26s var(--ease) }
 .heading h1,.lab h1,.month,.lab .chart,.lab .donut,.lab .lead,.event-copy { animation:rise .65s var(--ease) both }
 .month:nth-child(2){animation-delay:.05s}
 .month:nth-child(3){animation-delay:.1s}

@@ -1,4 +1,4 @@
-import { campusFilm, scrollMotion } from './film.js?v=27';
+import { campusFilm, scrollMotion } from './film.js?v=28';
 
 const find = selector => document.querySelector(selector);
 const motion=matchMedia('(prefers-reduced-motion: reduce)');
@@ -31,8 +31,6 @@ function budget() {
     const sum = values.reduce((a,b)=>a+b,0);
     const total=find('#total');
     total.textContent=rupees(sum);
-    const left=Math.min(999999,Math.max(0,find('#income').valueAsNumber||0))-sum;
-    find('#balance').textContent=left<0?rupees(-left)+' over budget':left>0?rupees(left)+' left to allocate':'Budget balanced';
     total.classList.toggle('long-total',total.textContent.length>8);
     let offset=0;
     rings.forEach((circle,i) => {
@@ -49,8 +47,7 @@ function budget() {
       draw();
     });
   });
-  find('#income').oninput=draw;
-  find('#restore').onclick=()=>{ find('#income').value='10000'; inputs.forEach(input=>input.value=input.defaultValue); draw(); };
+  find('#restore').onclick=()=>{ inputs.forEach(input=>input.value=input.defaultValue); draw(); };
   requestAnimationFrame(()=>requestAnimationFrame(draw));
 }
 
@@ -297,20 +294,6 @@ if (contact) {
   });
 }
 
-const menu=find('#menu');
-if(menu) {
-  const nav=find('#primary');
-  const expand=open=>{
-    menu.setAttribute('aria-expanded',String(open));
-    nav.classList.toggle('expanded',open);
-  };
-  menu.hidden=false;
-  menu.onclick=()=>expand(!nav.classList.contains('expanded'));
-  nav.addEventListener('click',()=>expand(false));
-  document.addEventListener('keydown',event=>{
-    if(event.key==='Escape' && nav.classList.contains('expanded')) {expand(false);menu.focus();}
-  });
-}
 const picture=find('#picture');
 if(picture) picture.onchange=async()=>{
   const photo=picture.files[0], button=find('#save-entry'), note=find('#picture-note');
