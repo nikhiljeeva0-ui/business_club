@@ -42,8 +42,22 @@ export function cloudHandler(env, store=privateStore) {
         }
         return ()=>store.inbox.save({schema:1,messages:db.prepare('SELECT * FROM messages').all()},record?.etag);
       }
+      async function openPeople() {
+        if (!connected || !store.people || !membersEnabled) throw new HttpError(503,'Member services are unavailable in this environment.');
+        const record=await store.people.load();
+        if(record) {
+          if(record.state.schema!==1) throw Error('Invalid participation data');
+          for(const table of ['students','bookings']) {
+            const keys=db.prepare('PRAGMA table_info('+table+')').all().map(c=>c.name);
+            const add=db.prepare('INSERT INTO '+table+' VALUES('+keys.map(()=>'?').join(',')+')');
+            for(const row of record.state[table]) add.run(...keys.map(key=>row[key]));
+          }
+        }
+        return ()=>store.people.save({schema:1,students:db.prepare('SELECT * FROM students').all(),
+          bookings:db.prepare('SELECT * FROM bookings').all()},record?.etag);
+      }
       await createHandler(db,{
-        origin,login,persist,membersEnabled,openInbox,president
+        origin,login,persist,membersEnabled,openInbox,president,openPeople
       })(req,res);
     } catch {
       // Never replace existing data with the initial plan after a failed read.

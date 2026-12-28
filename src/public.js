@@ -1,4 +1,5 @@
 import { page, arrow, button, check, two, art, escape as h, schedule, HttpError } from './layout.js';
+import { community, portfolio } from './community.js';
 import { intro, connect } from './welcome.js';
 import { phases, monthStates } from './plan.js';
 import { labView } from './labs.js';
@@ -9,33 +10,37 @@ const eventLink = e => '/events/' + e.id;
 const count = months => months.filter(m => m.status === 'completed').length + ' of 12 months complete';
 const empty = (message, href='/roadmap', label='Explore the roadmap') =>
   `<div class="empty"><p>${h(message)}</p>${button(href, label, 'plain')}</div>`;
-// A scheduled session always belongs in the calendar, even when it includes a lab.
-const isPractice = e => !e.starts && (
-  (e.lab==='trading' && e.kind==='Simulation') ||
-  (e.lab==='startup' && e.kind==='Startup programme')
-);
+import { validEvent, isPractice } from './students.js';
 
-function home({months, planned, completed}, params) {
+function home({months, planned, completed, highlights=[]}, params) {
   const calendar = planned.filter(e=>!isPractice(e));
   const focus = months.find(m=>m.status==='current') || months.find(m=>m.status==='planned') || months[11];
   return page('Home', 'Home', `
-    <section class="cinema" aria-label="PW IOI Business Club">
-      <div class="film-layer">
-        <video id="campus-film" muted playsinline loop preload="none" poster="/media/campus.webp" aria-hidden="true"
-          src="/media/campus.mp4"></video>
-      </div>
-      <div class="film-title">
-        <h1>
-          <span><b>Learn Together,</b></span>
-          <span><b>Build Together,</b></span>
-          <span><b><em>Grow Together</em></b></span>
-        </h1>
-        <p>We’re the PW IOI Business Club. We solve business cases,<br> run campaigns and build ventures on campus.</p>
-        <div class="actions">
-          <a class="btn" href="#tracks">Explore tracks ${arrow}</a>
-          ${button('/roadmap','View roadmap','plain')}
+    <section class="wrap cover-story" aria-label="PW IOI Business Club">
+      <div>
+        <p class="edition-label">PW Institute of Innovation &nbsp; / &nbsp; 2026–27</p>
+        <h1><span>Learn Together,</span><span>Build Together,</span><span><em>Grow Together</em></span></h1>
+        <p class="dek">Solve a business case, launch a campaign or build a venture with students on campus.</p>
+        <div class="story-links">
+          <a class="join" href="#tracks">Explore tracks ${arrow}</a>
+          <a href="/roadmap">View roadmap ${arrow}</a>
         </div>
       </div>
+      <figure class="sketch">
+        <svg width="0" height="0" aria-hidden="true"><filter color-interpolation-filters="sRGB" id="inkwash">
+          <feColorMatrix type="saturate" values="0"/>
+          <feComponentTransfer>
+           <feFuncR type="table" tableValues=".035 .03 .15 .56 1 1"/>
+           <feFuncG type="table" tableValues=".115 .24 .49 .77 .955 1"/>
+           <feFuncB type="table" tableValues=".17 .295 .48 .715 .915 1"/>
+          </feComponentTransfer></filter></svg>
+        <img src="/art/club.webp" alt="Three students sharing an idea over a sketchbook and laptop" width="1448" height="1086" fetchpriority="high">
+      </figure>
+    </section>
+    ${trackLinks()}
+    <section class="wrap manifesto" aria-label="How we work">
+      <div class="cinema">
+        <video id="campus-film" muted playsinline loop preload="none" poster="/media/campus.webp" aria-hidden="true" src="/media/campus.mp4"></video>
       <div class="film-controls" hidden>
         <button type="button" id="film-toggle" aria-controls="campus-film" aria-label="Play video">
           <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="currentColor">
@@ -47,13 +52,7 @@ function home({months, planned, completed}, params) {
           <div class="film-meter"><i></i><i></i><i></i><i></i></div>
         </div>
       </div>
-      <a class="scroll-hint" href="#tracks" aria-label="Scroll to the tracks">${arrow}</a>
-    </section>
-    ${trackLinks()}
-    <section class="wrap manifesto" aria-label="How we work">
-      <figure class="students">
-        <img src="/art/club.webp" width="1448" height="1086" loading="lazy" alt="Three students sharing an idea over a sketchbook and laptop">
-      </figure>
+      </div>
       <div class="manifesto-copy">
         <p class="eyebrow">From idea to launch</p>
         <h2><span>Find a problem.</span> <span>Form a team.</span> <span>Test the idea.</span></h2>
@@ -82,6 +81,12 @@ function home({months, planned, completed}, params) {
       <div><p class="lead">How could we help a tech team find its first users, or a sports club pitch a sponsor?</p>
         <p>We plan to work with other clubs on research, promotion and events. Each team keeps its own voice and shares the credit.</p>
         ${button('/roadmap?month=7#focus','Explore partnerships','plain')}</div>
+    </section>
+    <section class="wrap campus-links">
+      ${highlights.filter(r=>r.kind==='photo').slice(0,1).map(r=>`<figure><img loading="lazy" src="/gallery/${r.id}" alt="${h(r.title)}"><figcaption>${h(r.body)}</figcaption></figure>`).join('')}
+      <div><a href="/community#team">Meet our team ${arrow}</a>
+      <a href="/community#achievements">Member achievements ${arrow}</a>
+      <a href="/portfolio">Project portfolio ${arrow}</a></div>
     </section>
     ${connect(params.get('sent')==='1')}`, { theme:'home', intro: intro() });
 }
@@ -141,6 +146,7 @@ function card(e) {
     <h2>${h(e.title)}</h2>
     <p>${h(e.status === 'completed' ? e.recap.slice(0,100)+(e.recap.length>100?'…':'') : e.summary)}</p>
     ${e.starts ? `<p class="when">${schedule(e.starts)}</p>` : ''}
+    ${validEvent(e)?`<strong class="card-action">${e.starts?'Register for event':'Join interest list'} ↗</strong>`:''}
   </a>`;
 }
 
@@ -167,7 +173,7 @@ function recaps({completed,work}) {
         <h2>After the first event</h2>
         <p>We’ll share what students tried, what worked and what they’d change next time.</p>
         ${button('/events','See what’s planned','plain')}</div>${illustration('business')}</div>`}
-    <section id="work" class="work"><h2>Student work.</h2>
+    <section id="work" class="work"><h2>Student work.</h2>${button('/portfolio','Project portfolio','plain')}
       ${work.length ? work.map(w=>`<a class="work-row" href="${h(w.url)}" target="_blank" rel="noopener noreferrer">
        <span class="eyebrow">${monthLabel(w.month)}</span><div><h3>${h(w.title)}</h3><p>${h(w.summary)}</p></div>${arrow}</a>`).join('') :
        '<p>Published projects, worksheets and presentations will appear here.</p>'}
@@ -179,10 +185,12 @@ function eventView(e, data) {
   const key = trackFor(e);
   const related = data.work.filter(w=>w.month===e.month);
   const back = `<a href="/${isPast?'recaps':'events'}">← ${isPast?'Recaps':'Events'}</a> <span>/</span> ${h(e.kind)}`;
-  const info = `<div class="event-info">
+  const info = `<div class="event-info" id="event-details">
     <a class="text-link" href="/roadmap?month=${e.month}#focus">${monthLabel(e.month)} ${arrow}</a>
     <span>${e.starts ? schedule(e.starts) : isPast ? 'Completed' : 'Date to be announced'}</span>
     ${e.venue ? `<span>${h(e.venue)}</span>` : ''}
+    ${validEvent(e) ?
+      button('/register?event='+e.id,e.starts?'Register for event':'Join interest list') : ''}
   </div>`;
   if (e.lab && !isPast) return labView(e.lab, e.title, back, info, e.description);
   return page(isPast?'Recaps':'Events', e.title, `<div class="wrap section event-page">
@@ -200,6 +208,8 @@ function eventView(e, data) {
 
 export function publicView(path, params, data) {
   if (path==='/') return home(data,params);
+  if (path==='/community') return community(data);
+  if (path==='/portfolio') return portfolio(data,params);
   if (path==='/roadmap') return roadmap(data,params);
   if (path==='/events') return eventsView(data, params.get('show')==='completed');
   if (path==='/recaps') return recaps(data);

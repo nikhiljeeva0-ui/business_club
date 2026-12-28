@@ -1,4 +1,4 @@
-import { campusFilm, scrollMotion } from './film.js?v=5';
+import { campusFilm, scrollMotion } from './film.js?v=27';
 
 const find = selector => document.querySelector(selector);
 const motion=matchMedia('(prefers-reduced-motion: reduce)');
@@ -31,6 +31,8 @@ function budget() {
     const sum = values.reduce((a,b)=>a+b,0);
     const total=find('#total');
     total.textContent=rupees(sum);
+    const left=Math.min(999999,Math.max(0,find('#income').valueAsNumber||0))-sum;
+    find('#balance').textContent=left<0?rupees(-left)+' over budget':left>0?rupees(left)+' left to allocate':'Budget balanced';
     total.classList.toggle('long-total',total.textContent.length>8);
     let offset=0;
     rings.forEach((circle,i) => {
@@ -47,7 +49,8 @@ function budget() {
       draw();
     });
   });
-  find('#restore').onclick=()=>{ inputs.forEach(input=>input.value=input.defaultValue); draw(); };
+  find('#income').oninput=draw;
+  find('#restore').onclick=()=>{ find('#income').value='10000'; inputs.forEach(input=>input.value=input.defaultValue); draw(); };
   requestAnimationFrame(()=>requestAnimationFrame(draw));
 }
 
@@ -293,3 +296,49 @@ if (contact) {
     }
   });
 }
+
+const menu=find('#menu');
+if(menu) {
+  const nav=find('#primary');
+  const expand=open=>{
+    menu.setAttribute('aria-expanded',String(open));
+    nav.classList.toggle('expanded',open);
+  };
+  menu.hidden=false;
+  menu.onclick=()=>expand(!nav.classList.contains('expanded'));
+  nav.addEventListener('click',()=>expand(false));
+  document.addEventListener('keydown',event=>{
+    if(event.key==='Escape' && nav.classList.contains('expanded')) {expand(false);menu.focus();}
+  });
+}
+const picture=find('#picture');
+if(picture) picture.onchange=async()=>{
+  const photo=picture.files[0], button=find('#save-entry'), note=find('#picture-note');
+  const input=find('#publishing [name=image]');
+  input.value='';
+  note.textContent='';
+  if(!photo) return;
+  picture.disabled=button.disabled=true;
+  try {
+    if(photo.size>12582912 || !['image/png','image/jpeg','image/webp'].includes(photo.type)) throw Error();
+    const bitmap=await createImageBitmap(photo);
+    const canvas=document.createElement('canvas');
+    for(const max of [1200,960,720,480]) {
+      const scale=Math.min(1,max/Math.max(bitmap.width,bitmap.height));
+      canvas.width=Math.round(bitmap.width*scale);
+      canvas.height=Math.round(bitmap.height*scale);
+      canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);
+      const encoded=canvas.toDataURL('image/webp',.78);
+      if(encoded.startsWith('data:image/webp;base64,') && encoded.length<=170000) {
+        input.value=encoded.split(',')[1];
+        break;
+      }
+    }
+    bitmap.close();
+    if(!input.value) throw Error();
+    note.textContent='Photo ready to save.';
+  } catch {
+    picture.value='';
+    note.textContent='Could not prepare the photo. Try a JPEG, PNG or WebP under 12 MB in Chrome.';
+  } finally {picture.disabled=button.disabled=false;}
+};

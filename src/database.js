@@ -20,6 +20,20 @@ export function openDatabase(path = process.env.DB_PATH || 'data/club.sqlite') {
   const db = new DatabaseSync(path);
   db.exec('PRAGMA busy_timeout=5000; PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON;');
   transaction(db, () => {
+    db.exec(`
+      CREATE TABLE IF NOT EXISTS highlights (
+        id TEXT PRIMARY KEY, kind TEXT NOT NULL, title TEXT NOT NULL, body TEXT NOT NULL,
+        image TEXT NOT NULL, published INTEGER NOT NULL, version INTEGER NOT NULL
+      ) STRICT;
+      CREATE TABLE IF NOT EXISTS students (
+        id TEXT PRIMARY KEY, digest TEXT UNIQUE NOT NULL, name TEXT NOT NULL, email TEXT UNIQUE NOT NULL,
+        course TEXT NOT NULL, track TEXT NOT NULL, status TEXT NOT NULL, progress INTEGER NOT NULL, created INTEGER NOT NULL
+      ) STRICT;
+      CREATE TABLE IF NOT EXISTS bookings (
+        student TEXT REFERENCES students(id) ON DELETE CASCADE, event INTEGER NOT NULL,
+        status TEXT NOT NULL, created INTEGER NOT NULL, PRIMARY KEY(student,event)
+      ) STRICT;
+    `);
     // Existing local installations keep their club data when the inbox is added.
     db.exec(`CREATE TABLE IF NOT EXISTS messages (
       id TEXT PRIMARY KEY, name TEXT NOT NULL, email TEXT NOT NULL, course TEXT NOT NULL,
@@ -83,5 +97,6 @@ export function readPublic(db) {
   const completed = events.filter(e => e.status === 'completed')
     .sort((a,b) => b.starts.localeCompare(a.starts) || b.month-a.month || b.id-a.id);
   const work = db.prepare('SELECT id,month,title,summary,url FROM work WHERE published=1 ORDER BY month DESC,id DESC').all();
-  return { months, events, planned, completed, work };
+  const highlights=db.prepare('SELECT id,kind,title,body,length(image)>0 AS photo FROM highlights WHERE published=1 ORDER BY rowid DESC').all();
+  return { months, events, planned, completed, work, highlights };
 }

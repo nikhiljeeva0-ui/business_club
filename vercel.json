@@ -4,14 +4,69 @@
   "buildCommand": "npm run build",
   "outputDirectory": "public",
   "rewrites": [
-    { "source": "/", "destination": "/api/index" },
-    { "source": "/roadmap", "destination": "/api/index?route=roadmap" },
-    { "source": "/recaps", "destination": "/api/index?route=recaps" },
-    { "source": "/events", "destination": "/api/index?route=events" },
-    { "source": "/events/:id", "destination": "/api/index?route=events/:id" },
-    { "source": "/labs/:name", "destination": "/api/index?route=labs/:name" },
-    { "source": "/connect", "destination": "/api/index?route=connect" },
-    { "source": "/club", "destination": "/api/index?route=club" },
-    { "source": "/club/:rest*", "destination": "/api/index?route=club/:rest*" }
+    {
+      "source": "/",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/roadmap",
+      "destination": "/api/index?route=roadmap"
+    },
+    {
+      "source": "/recaps",
+      "destination": "/api/index?route=recaps"
+    },
+    {
+      "source": "/events",
+      "destination": "/api/index?route=events"
+    },
+    {
+      "source": "/events/:id",
+      "destination": "/api/index?route=events/:id"
+    },
+    {
+      "source": "/labs/:name",
+      "destination": "/api/index?route=labs/:name"
+    },
+    {
+      "source": "/connect",
+      "destination": "/api/index?route=connect"
+    },
+    {
+      "source": "/club",
+      "destination": "/api/index?route=club"
+    },
+    {
+      "source": "/club/:rest*",
+      "destination": "/api/index?route=club/:rest*"
+    },
+    {
+      "source": "/community",
+      "destination": "/api/index?route=community"
+    },
+    {
+      "source": "/portfolio",
+      "destination": "/api/index?route=portfolio"
+    },
+    {
+      "source": "/join",
+      "destination": "/api/index?route=join"
+    },
+    {
+      "source": "/register",
+      "destination": "/api/index?route=register"
+    },
+    {
+      "source": "/dashboard",
+      "destination": "/api/index?route=dashboard"
+    },
+    {
+      "source": "/members",
+      "destination": "/api/index?route=members"
+    },
+    {
+      "source": "/gallery/:id",
+      "destination": "/api/index?route=gallery/:id"
+    }
   ]
 }

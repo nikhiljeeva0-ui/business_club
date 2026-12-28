@@ -172,3 +172,27 @@ test('only the configured president can create a session for a managed club',asy
   assert.equal((await request('/club/login',{username:'editor',password})).status,401);
   assert.equal((await request('/club/login',{username:'chair',password})).status,303);
 });
+
+test('student registrations persist across production function calls independently of the public schedule',async t=>{
+  const db=openDatabase(':memory:');
+  await setPassword(db,'organiser',randomBytes(20).toString('hex'));
+  const hash=db.prepare('SELECT password FROM members').get().password;
+  db.close();
+  const env={VERCEL_ENV:'production',BLOB_STORE_ID:'test',CLUB_MEMBERS:JSON.stringify({organiser:hash})};
+  let value;
+  const store={load:async()=>null,people:{load:async()=>structuredClone(value),save:async(state,etag)=>{
+    assert.equal(etag,value?.etag);value={state,etag:randomBytes(4).toString('hex')};
+  }}};
+  const request=await client(t,env,store);
+  const res=await request('/api/index?route=members',{action:'book',event:'1',starts:'',name:'Student',email:'test@example.org',course:'BTech'});
+  assert.equal(res.status,303);
+  const cookie=res.headers.get('set-cookie').split(';')[0];
+  assert.match(res.headers.get('set-cookie'),/Secure/);
+  assert.match(await (await request('/dashboard',null,cookie)).text(),/Interested/);
+  assert.equal((await request('/members',{action:'progress',month:'4'},cookie)).status,303);
+  assert.match(await (await request('/dashboard',null,cookie)).text(),/1 of 12 monthly/);
+  assert.doesNotMatch(await (await request('/community')).text(),/test@example.org/);
+  assert.equal(JSON.stringify(value).includes(cookie.split('=')[1]),false);
+  const preview=await client(t,{...env,VERCEL_ENV:'preview'},store);
+  assert.equal((await preview('/members',{action:'progress'},cookie)).status,503);
+});

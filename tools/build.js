@@ -13,7 +13,7 @@ for (const dir of ['src','public','tools','test','api']) {
 }
 for (const file of [
   ...['club','charge','plaster',...Object.keys(artwork)].map(name=>'art/'+name+'.webp'),
-  'mark.svg','site.js','film.js','intro.js','site.css','media/campus.mp4','media/campus.webp',
+  'mark.svg','site.js','film.js','intro.js','site.css','edition.css','media/campus.mp4','media/campus.webp',
   'fonts/DMSans-400.woff','fonts/DMSans-700.woff','fonts/Fraunces-400.woff'
 ]) {
   if (!statSync('public/'+file).size) throw Error('Empty asset '+file);
@@ -21,7 +21,7 @@ for (const file of [
 
 const db=openDatabase(':memory:');
 const data=readPublic(db);
-for (const path of ['/','/roadmap','/events','/recaps','/labs/business','/labs/marketing','/labs/trading','/labs/budget','/labs/startup',...data.events.map(e=>'/events/'+e.id)]) {
+for (const path of ['/','/roadmap','/events','/recaps','/community','/portfolio','/labs/business','/labs/marketing','/labs/trading','/labs/budget','/labs/startup',...data.events.map(e=>'/events/'+e.id)]) {
   if (!publicView(path, new URLSearchParams(),data).includes('<main')) throw Error('Render failed for '+path);
 }
 db.close();

@@ -347,3 +347,68 @@ test('the home film has controls, poster, scroll sequence and seekable local med
   assert.match(Buffer.from(await clip.arrayBuffer()).toString('latin1'),/ftyp/);
   assert.equal((await get('/media/campus.mp4',{range:'bytes=100000000-'})).status,416);
 });
+
+const studentData={name:'Test Student',course:'BTech 1',email:'student@example.test',track:'business'};
+test('club application, member review, personal progress and key access stay separate from the official plan',async t=>{
+  const {html,post,get}=await fixture(t,true);
+  const created=await post('/members',{...studentData,action:'apply'});
+  assert.equal(created.status,303);
+  const cookie=created.headers.get('set-cookie').split(';')[0];
+  const key=cookie.split('=')[1];
+  assert.match(await (await get('/dashboard',{cookie})).text(),/Application pending/);
+  assert.doesNotMatch(await html('/dashboard'),/Test Student|student@example/);
+  const list=await html('/club/people');
+  const id=list.match(/name="id" value="([^"]+)"/)[1];
+  assert.equal((await post('/club/people',{id,op:'approved'})).status,303);
+  assert.equal((await post('/members',{action:'progress',month:'2'},{cookie})).status,303);
+  const dashboard=await (await get('/dashboard',{cookie})).text();
+  assert.match(dashboard,/Club member/);
+  assert.match(dashboard,/1 of 12 monthly/);
+  assert.match(await html('/roadmap'),/0 of 12 months/);
+  assert.equal((await post('/members',{action:'access',key})).status,303);
+  assert.equal((await post('/members',{action:'access',key:'invalid'})).status,401);
+  assert.equal((await post('/members',{...studentData,action:'apply'})).status,409);
+  assert.equal((await post('/club/people',{id,op:'remove'})).status,303);
+  assert.equal((await post('/members',{action:'access',key})).status,401);
+});
+
+test('interest requires confirmation after scheduling, permits attendance and blocks closed events',async t=>{
+  const {html,post,get,db}=await fixture(t,true);
+  const reg={action:'book',event:'1',starts:''};
+  assert.match(await html('/events/1'),/Join interest list/);
+  const created=await post('/members',{...studentData,...reg});
+  const cookie=created.headers.get('set-cookie').split(';')[0];
+  const starts='2099-01-18T09:30';
+  db.prepare('UPDATE events SET starts=? WHERE id=1').run(starts);
+  assert.match(await html('/events/1'),/Register for event/);
+  assert.match(await (await get('/dashboard',{cookie})).text(),/Confirm registration/);
+  assert.equal((await post('/members',reg,{cookie})).status,409);
+  for(let i=0;i<2;i++) assert.equal((await post('/members',{...reg,starts},{cookie})).status,303);
+  const roster=await html('/club/people?event=1');
+  assert.match(roster,/1 registered/);
+  const id=db.prepare('SELECT id FROM students').get().id;
+  assert.equal((await post('/club/people',{id,event:1,op:'attended'})).status,303);
+  assert.match(await (await get('/dashboard',{cookie})).text(),/1 attended/);
+  assert.match(await html('/club/people.csv?event=1'),/Finance 101.*attended/);
+  db.exec("UPDATE events SET status='draft' WHERE id=1");
+  assert.equal((await post('/members',{...reg,starts},{cookie})).status,409);
+  assert.equal((await get('/register?event=1')).status,404);
+  assert.equal((await get('/club/people.csv',{cookie})).status,303);
+});
+
+test('team profiles, highlights and portfolios publish only approved material',async t=>{
+  const {post,html,db}=await fixture(t,true);
+  const profile={kind:'team',title:'Test Lead',body:'Research & operations',version:0};
+  assert.equal((await post('/club/community',profile)).status,303);
+  assert.doesNotMatch(await html('/community'),/Test Lead/);
+  const id=db.prepare('SELECT id FROM highlights').get().id;
+  assert.equal((await post('/club/community',{...profile,id,version:1,publish:'on'})).status,303);
+  assert.match(await html('/community'),/Test Lead/);
+  assert.equal((await post('/club/community',{...profile,id,version:1})).status,409);
+  assert.equal((await post('/club/community',{...profile,kind:'photo'})).status,400);
+  await post('/club/community',{...profile,title:'Pitch award',kind:'achievement',publish:'on'});
+  assert.match(await html('/community'),/Pitch award/);
+  await post('/club/work/new',{title:'Prototype study',summary:'A report',url:'https://example.org/',month:3,version:0,published:'on'});
+  assert.match(await html('/portfolio?month=3'),/Prototype study/);
+  assert.doesNotMatch(await html('/portfolio?month=8'),/Prototype study/);
+});

@@ -1,10 +1,12 @@
 import { escape as h, document, brand, button, two, arrow, field, HttpError, schedule } from './layout.js';
 import { statusNames, monthStates, artwork, labs, notes } from './plan.js';
 import { inboxView } from './inbox.js';
+import { communityEditor } from './community.js';
+import { roster } from './students.js';
 import { transaction } from './database.js';
 
 const sections = {
-  events:'Events', inbox:'Inbox', roadmap:'Roadmap', work:'Student work', review:'Review', playbook:'Playbook'
+  events:'Events', people:'Members & attendance', community:'Community', inbox:'Inbox', roadmap:'Roadmap', work:'Student work', review:'Review', playbook:'Playbook'
 };
 const input = (label, name, value, limit, required=true, type='text') =>
   `<label>${label}<input type="${type}" name="${name}" value="${h(value)}" maxlength="${limit}" ${required?'required':''}></label>`;
@@ -59,14 +61,14 @@ function eventFields(e, db) {
   const versionMap = db.prepare('SELECT id,version FROM months').all().map(row=>field('monthv'+row.id,row.version)).join('');
   return `${input('Event name','title',e.title,80)}
     <div class="pair">${monthSelect(e.month)}${input('Type','kind',e.kind || 'Workshop',36)}</div>
-    <div class="pair">${input('Schedule (IST, optional)','starts',e.starts,16,false,'datetime-local')}
+    <div class="pair">${input('Confirmed date and time (IST, optional)','starts',e.starts,16,false,'datetime-local')}
       ${input('Venue (optional)','venue',e.venue,100,false)}</div>
     ${input('Short description','summary',e.summary,160)}
     ${textarea('Event details','description',e.description,1800)}
     <div class="pair">${select('Artwork','art',e.art,artwork)}
       ${select('Interactive activity','lab',e.lab,{'':'None',...labs})}</div>
     ${select('Status','status',e.status,statusNames)}
-    <p>A draft stays private. Upcoming events appear on the calendar. Completing an event publishes the recap below.</p>
+    <p>Leave the date blank until confirmed. Students can join the interest list first and register once the date is set. Drafts stay private. Completing an event publishes the recap below.</p>
     ${input('Topics covered (comma separated)','topics',e.topics,220,false)}
     ${textarea('Student recap','recap',e.recap,1800,false)}
     <div id="finish">${versionMap}<label class="inline"><input type="checkbox" name="finish"> Also mark this roadmap month complete</label></div>`;
@@ -130,6 +132,9 @@ function route(db,path) {
 }
 
 export function workspace(db, path, user, params) {
+  if (path==='/club/community') return shell(user,'community','Community',communityEditor(db,user,params),params.get('saved'),'<a href="/community">Public page ↗</a>');
+  if (path==='/club/people') return shell(user,'people','Members & attendance',roster(db,user,params),params.get('saved'),
+    '<a download class="btn" href="/club/people.csv?event='+encodeURIComponent(params.get('event')||'')+'">Download CSV ↓</a>');
   if (path==='/club/inbox') {
     return shell(user,'inbox','Inbox',inboxView(db,user,params),params.get('saved'),
       '<a href="/club/inbox.csv" download class="btn">Download CSV ↓</a>');

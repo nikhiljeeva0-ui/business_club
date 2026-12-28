@@ -54,6 +54,8 @@ function budget(title) {
   return `<div class="split lab" id="budget"><div>
     <h1>${title==='Finance 101'?'Finance <em>101</em>':h(title)}</h1>
     <p class="lead">Build a sample monthly budget.</p>
+    <label class="income">Monthly income ₹ <input type="number" min="0" max="999999" id="income" value="10000"></label>
+    <p id="balance" role="status"></p>
     <div class="amounts">${parts.map((name,i)=>`
       <label><span><i></i>${name}</span><span>₹ <input type="number" min="0" max="999999" step="100" value="${[5000,3000,2000][i]}" aria-label="${name} in rupees"></span></label>`).join('')}
     </div>
@@ -144,6 +146,7 @@ export function labView(name, title=titles[name], back, info='', description='',
   const content = {business,marketing,budget,trading,startup}[name](title);
   const track = tracks[name];
   return page(back?'Events':'Tracks',title,`<div class="wrap section activity">
+    ${info.includes('/register?')?`<a class="event-shortcut" href="#event-details">${info.includes('Join interest list')?'Join interest list':'Register for event'} ↓</a>`:''}
     <p class="crumb">${back || `<a href="/#tracks">← All tracks</a> <span>/</span> ${track.name}`}</p>
     ${content}
     <div class="lab-bottom"><div>${info || relatedLinks(name,data)}

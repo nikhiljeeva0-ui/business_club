@@ -4,7 +4,7 @@ import { transaction } from './database.js';
 import { HttpError } from './layout.js';
 
 // Keep student messages separate from sessions and the schedule.
-const tables = ['months', 'events', 'work', 'notes'];
+const tables = ['months', 'events', 'work', 'notes', 'highlights'];
 
 const versionedStore = pathname => ({
   async load() {
@@ -30,6 +30,7 @@ const versionedStore = pathname => ({
 
 export const privateStore = {
   ...versionedStore('pw-ioi/club-v1.json'),
+  people:versionedStore('pw-ioi/participation-v1.json'),
   inbox:versionedStore('pw-ioi/inbox-v1.json')
 };
 
@@ -58,10 +59,13 @@ export function snapshot(db) {
 export function restore(db,state) {
   if (state.schema!==1 || state.months?.length!==12) throw Error('Invalid club snapshot');
   transaction(db,()=>{
-    db.exec('DELETE FROM sessions; DELETE FROM work; DELETE FROM events; DELETE FROM months; DELETE FROM notes;');
+    db.exec('DELETE FROM highlights; DELETE FROM sessions; DELETE FROM work; DELETE FROM events; DELETE FROM months; DELETE FROM notes;');
     for (const table of tables) {
       const columns=db.prepare('PRAGMA table_info('+table+')').all().map(c=>c.name);
       const insert=db.prepare('INSERT INTO '+table+' VALUES('+columns.map(()=>'?').join(',')+')');
+      // Older deployments did not include a community gallery.
+      if (table==='highlights' && state.highlights===undefined) continue;
+      if (!Array.isArray(state[table])) throw Error('Invalid table '+table);
       for (const row of state[table]) insert.run(...columns.map(c=>row[c]));
     }
     // Keep deleted event IDs from being reused by a later deployment.

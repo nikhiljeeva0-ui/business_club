@@ -4,6 +4,8 @@ import { publicView } from './public.js';
 import { loginPage, workspace, save } from './workspace.js';
 import { problem, HttpError } from './layout.js';
 
+import { editCommunity } from './community.js';
+import { handleStudent, manageStudents, exportStudents } from './students.js';
 import { readPublic } from './database.js';
 
 async function formData(req, origin, limit=200000) {
@@ -30,7 +32,7 @@ async function formData(req, origin, limit=200000) {
 
 export function createHandler(db, {
   origin, assets=new Map(), login=loginLimit(), persist=async()=>{}, membersEnabled=true,
-  president, openInbox=async()=>async()=>{}
+  president, openPeople=async()=>async()=>{}, openInbox=async()=>async()=>{}
 }={}) {
   if (origin && (!/^https?:\/\//.test(origin) || new URL(origin).origin!==origin)) {
     throw Error('Set PUBLIC_ORIGIN to a full site origin without a trailing slash.');
@@ -55,6 +57,17 @@ export function createHandler(db, {
       const path=url.pathname.replace(/\/+$/,'') || '/';
       const get=['GET','HEAD'].includes(req.method);
       privatePage=path==='/club' || path.startsWith('/club/');
+      if (['/join','/dashboard','/register','/members'].includes(path)) {
+        res.setHeader('X-Robots-Tag','noindex, nofollow');
+        if(!get && (path!=='/members'||req.method!=='POST')) throw new HttpError(405,'Method unavailable.');
+        const form=get?null:await formData(req,origin || 'http://'+req.headers.host,10000);
+        return await handleStudent({db,req,res,send,redirect,path,url,form,openPeople,secure});
+      }
+      if(get && path.startsWith('/gallery/')) {
+        const record=db.prepare("SELECT image FROM highlights WHERE id=? AND published=1 AND image!=''").get(path.slice(9));
+        if(!record) throw new HttpError(404,'Photo unavailable.');
+        return send(200,Buffer.from(record.image,'base64'),'image/webp');
+      }
       if (path==='/connect' && req.method==='POST') {
         replyJSON=req.headers.accept?.includes('application/json');
         const form=await formData(req,origin || 'http://'+req.headers.host,20000);
@@ -96,6 +109,13 @@ export function createHandler(db, {
       if(get) {
         if (!user) return path==='/club'?send(200,loginPage()):redirect('/club');
         if (path==='/club' || path==='/club/login') return redirect('/club/events');
+        if (path==='/club/people' || path==='/club/people.csv') {
+          await openPeople();
+          if(path.endsWith('.csv')) {
+            res.setHeader('Content-Disposition','attachment; filename="club-participation.csv"');
+            return send(200,exportStudents(db,url.searchParams),'text/csv; charset=utf-8');
+          }
+        }
         if (path==='/club/inbox' || path==='/club/inbox.csv') {
           await openInbox();
           if (path==='/club/inbox.csv') {
@@ -105,7 +125,7 @@ export function createHandler(db, {
         }
         return send(200,workspace(db,path,user,url.searchParams));
       }
-      const form=await formData(req,origin || 'http://'+req.headers.host);
+      const form=await formData(req,origin || 'http://'+req.headers.host,path==='/club/community'?260000:200000);
       if(path==='/club/login') {
         const token=await login(req.socket?.remoteAddress,()=>
           signIn(db,form.get('username')||'',form.get('password')||'',president));
@@ -129,7 +149,13 @@ export function createHandler(db, {
         await commit();
         return redirect(target);
       }
-      const target=save(db,path,form);
+      if(path==='/club/people') {
+        const commit=await openPeople();
+        const target=manageStudents(db,form);
+        await commit();
+        return redirect(target);
+      }
+      const target=path==='/club/community'?editCommunity(db,form):save(db,path,form);
       await persist();
       return redirect(target);
     } catch(error) {

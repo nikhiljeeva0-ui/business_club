@@ -2,13 +2,26 @@
 
 A student-facing programme and a private workspace for the Business Club at PW Institute of Innovation. The site uses Node.js, server-rendered HTML, browser JavaScript and SQLite. All artwork, scripts and fonts are local. The production function uses the Vercel Blob SDK for private storage.
 
+## 2026–27 edition
+
+Run the project with Node 24. From the project root, run `npm ci`, `npm test`, `npm run build` and `npm start`. Open http://127.0.0.1:3000. To use the local president panel, stop the server, run `npm run member -- add president` and restart. This has no effect on production.
+
+### Publish club content
+
+- In **Events**, confirm the schedule in India Standard Time and add the venue. A planned, undated event accepts expressions of interest. Once dated, registration opens until the start time. Contact interested students from **Members & attendance** so they can confirm through their dashboards. No automatic mail is sent. Undated practice activities stay separate.
+- **Members & attendance** shows applications, event rosters and CSV downloads. Verify the student before approval. Use the event selector to mark attendance or undo a check-in. Removing a student also removes their progress and bookings.
+- In **Community**, choose a team member, achievement or campus photo. Add the approved name and role or caption. Check permission to publish or keep it as a draft. Photos use browser WebP encoding, with a total compressed gallery limit of about 2.25 MB. Photos only appear on the site when approved. Replace the optional stock film separately as described below.
+- In **Student work**, publish an approved HTTPS link, month and short summary. The same record appears on Recaps and in the filterable project portfolio.
+- Applicants and event guests receive a private dashboard key. Save it privately and log out on shared devices. The cookie lasts 30 days. The key remains valid until the student record is deleted. There is no email verification or automatic key recovery. A student who loses all access should contact the president for identity verification. Deleting and reapplying also loses that student's progress. Membership is separate from president access. Progress is self-reported and does not update the public roadmap.
+- Production participation data uses a separate private Blob at `pw-ioi/participation-v1.json`. The initial limit is 2,000 student records. Keep exports private. Local SQLite schema additions run at startup. Back up local files and private production storage before deploying. The existing club snapshot accepts older records without highlights. Preview deployments do not accept writes.
+
 ## Vercel deployment
 
 [Open the production site](https://businessclub-one.vercel.app). The connected Vercel project builds the `main` branch. The build command is `npm run build`. Only `public/` is served as static content. Rewrites send the student pages and club workspace to `api/index.js` on Node.js 24.
 
 ### President sign-in
 
-The [admin panel](https://businessclub-one.vercel.app/club) accepts the configured president’s username and password directly. Both are case-sensitive in production. The application has no setup code or browser-based registration. Credentials from older storage snapshots are ignored.
+The [admin panel](https://businessclub-one.vercel.app/club) accepts the configured president’s username and password directly. Both are case-sensitive in production. President access has no setup code or browser-based registration. Credentials from older storage snapshots are ignored.
 
 To change the password or hand the club over, use a fresh local database on a trusted machine. Run `npm ci`, then `npm run member -- add president` with your chosen username. Run `node tools/member.js export` to generate a JSON object of usernames and salted scrypt hashes. Keep it private.
 
@@ -58,7 +71,7 @@ The Events page puts undated Trading floor simulations and Zero to Hero startup 
 
 ## Homepage video and animation
 
-The homepage plays a locally hosted, silent, 16-second MP4 montage after the welcome. It pauses when off screen or in a background tab. Visitors can pause and resume manually. Reduced motion or a browser data-saving preference starts the video paused. A local poster works without JavaScript. The page uses natural scrolling to animate the title, illustration and colour fills.
+Below the tracks, a locally hosted, silent, 16-second MP4 montage plays on request. It pauses when off screen or in a background tab. Visitors can pause and resume manually. Reduced motion or a browser data-saving preference starts the video paused. A local poster works without JavaScript. The opening screen shows the academic year and the club motto. The main illustration uses the original student artwork with a two-tone filter.
 
 The montage and poster use illustrative stock footage under the [Pexels licence](https://www.pexels.com/license/). The people shown do not represent actual club members. Sources include Yan Krukau’s [library](https://www.pexels.com/video/8199398/), [discussion](https://www.pexels.com/video/8196807/) and [class project](https://www.pexels.com/video/8198508/) clips, and Diva Plavalaguna’s [group cheer](https://www.pexels.com/video/6193681/).
 
