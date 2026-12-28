@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 316" width="1120" height="316" role="img" aria-labelledby="title">
+  <title id="title">PW IOI Business Club · 2026–27 · Learn Together, Build Together, Grow Together</title>
+  <defs>
+    <linearGradient id="sky" x2="1" y2=".3">
+      <stop stop-color="#0e1739"/>
+      <stop offset=".62" stop-color="#152965"/>
+      <stop offset="1" stop-color="#2344dc"/>
+    </linearGradient>
+    <pattern id="dots" width="23" height="23" patternUnits="userSpaceOnUse">
+      <circle cx="4" cy="4" r="1.1" fill="#bfdbff" opacity=".35"/>
+    </pattern>
+    <linearGradient id="fade">
+      <stop stop-color="white" stop-opacity="0"/>
+      <stop offset="1" stop-color="white"/>
+    </linearGradient>
+    <mask id="edge"><rect x="590" width="530" height="316" fill="url(#fade)"/></mask>
+    <path id="spark" d="M0-21Q2-2 21 0Q2 2 0 21Q-2 2-21 0Q-2-2 0-21"/>
+  </defs>
+  <rect width="1120" height="316" rx="24" fill="url(#sky)"/>
+  <rect width="1120" height="316" rx="24" fill="url(#dots)" mask="url(#edge)"/>
+  <!-- The club mark and the paper plane from the welcome screen. -->
+  <g transform="translate(53 42) scale(.77)">
+    <path fill="white" d="m26 6 12 1-2 18 15-10 6 11-17 8 16 9-7 10-14-11 1 18-13-1 3-18-16 10-6-11 17-8-16-9 7-10 15 11Z"/>
+    <use href="#spark" x="53" y="10" transform="translate(26.5 5) scale(.5)" fill="#ffdc6b"/>
+  </g>
+  <g font-family="Arial, Helvetica, sans-serif" fill="#fffcf5">
+    <text x="119" y="76" font-weight="700" font-size="25" letter-spacing="3">PW IOI</text>
+    <path stroke="#849edc" stroke-width="2" d="M250 55v25"/>
+    <text x="276" y="76" fill="#c3d5ff" font-size="23" letter-spacing="2">2026–27</text>
+    <text x="51" y="187" font-size="96" font-weight="700" letter-spacing="-5">Business Club<tspan fill="#ffdc6b">.</tspan></text>
+    <text x="57" y="252" font-size="28" font-weight="600" letter-spacing="-.7">Learn Together, <tspan fill="#aecaff">Build Together, </tspan><tspan fill="#90f5d9" font-style="italic">Grow Together</tspan></text>
+  </g>
+  <g stroke-linejoin="round" stroke-linecap="round">
+    <path d="M712 319C841 273 868 140 803 158C750 173 798 260 940 153" stroke="#ddeaff" fill="none" stroke-dasharray="7 10" stroke-width="3"/>
+    <g transform="translate(475 43) scale(1.47)" stroke="#132462" stroke-width="3">
+      <path fill="#fff6cb" d="M279 43L398 12L357 115L333 75L304 92L310 64Z"/>
+      <path fill="#ffab43" d="M310 64L398 12L326 74L304 92Z"/>
+      <path fill="#ffda63" d="M326 74L398 12L357 115Z"/>
+      <path fill="#e67c39" d="M326 74L333 81L304 92Z"/>
+      <path d="M370 108L385 73M379 109L389 87" stroke="#90f5d9"/>
+    </g>
+  </g>
+  <use href="#spark" x="773" y="87" fill="#ffdc6b"/>
+  <use href="#spark" x="924" y="248" fill="#90f5d9"/>
+  <use href="#spark" transform="translate(848 59) scale(.48)" fill="white"/>
+</svg>
