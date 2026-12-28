@@ -12,7 +12,7 @@ if (!reduced && 'IntersectionObserver' in window) {
       }
     }
   }, { threshold: .1 });
-  document.querySelectorAll('.reveal').forEach(element => {
+  document.querySelectorAll('.reveal,.track-grid').forEach(element => {
     element.classList.add('watch');
     reveal.observe(element);
   });
@@ -238,3 +238,53 @@ function campaigns() {
 
 if (find('#business')) pricingCase();
 if (find('#marketing')) campaigns();
+
+const contact=find('#contact-form');
+if (contact) {
+  const feedback=contact.querySelector('[role="status"]');
+  const submit=contact.querySelector('button');
+  const label=submit.querySelector('span');
+  contact.addEventListener('input',()=>{
+    if (!submit.disabled) feedback.textContent='';
+  });
+  contact.addEventListener('submit',async event=>{
+    event.preventDefault();
+    if (submit.disabled) return;
+    const body=new URLSearchParams(new FormData(contact));
+    feedback.textContent='';
+    submit.disabled=true;
+    label.textContent='Sending…';
+    contact.setAttribute('aria-busy','true');
+    // Preserve the exact note if the server cannot confirm delivery.
+    const fields=contact.querySelectorAll('input,textarea,select');
+    fields.forEach(el=>el.disabled=true);
+    let message,success=false;
+    try {
+      const response=await fetch(contact.action,{method:'POST',body,headers:{Accept:'application/json'}});
+      const result=await response.json();
+      if (!result.message || response.redirected) throw Error('Missing confirmation');
+      message=result.message;
+      success=response.ok;
+      if (success) {
+        contact.reset();
+        if (!reduced) {
+          find('#connect .plane').animate([
+            {transform:'translate(0,0)'},
+            {transform:'translate(62px,-36px) rotate(-12deg)',opacity:0,offset:.46},
+            {transform:'translate(-110px,52px)',opacity:0,offset:.47},
+            {transform:'translate(0,0)',opacity:1}
+          ],{duration:950,easing:'ease-in-out'});
+        }
+      }
+    } catch {
+      message='Delivery could not be confirmed. Check your connection and try again.';
+    } finally {
+      fields.forEach(el=>el.disabled=false);
+      submit.disabled=false;
+      label.textContent='Send message';
+      contact.removeAttribute('aria-busy');
+      feedback.classList.toggle('failed',!success);
+      feedback.textContent=message;
+    }
+  });
+}

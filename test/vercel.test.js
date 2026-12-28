@@ -99,7 +99,7 @@ test('the private setup code can claim the first account only once',async t=>{
   const password=randomBytes(24).toString('hex');
   const fields={username:'editor',password,confirm:password,code};
   const setup=await (await request('/club')).text();
-  assert.match(setup,/Create first account/);
+  assert.match(setup,/Create president account/);
   assert.ok(!setup.includes(code));
   assert.equal((await request('/club/setup',{...fields,code:'incorrect'})).status,400);
   assert.equal((await request('/club/setup',{...fields,confirm:'other'})).status,400);
@@ -115,4 +115,70 @@ test('the private setup code can claim the first account only once',async t=>{
   const cookie=signedIn.headers.get('set-cookie').split(';')[0];
   assert.match(await (await request('/club/events',null,cookie)).text(),/New event/);
   assert.ok(!(await (await request('/')).text()).includes(record.state.first.editor));
+});
+
+test('the private inbox survives first setup and new functions without sharing the club snapshot',async t=>{
+  function storage() {
+    let record=null;
+    return {
+      load:async()=>structuredClone(record),
+      async save(state,etag) {
+        if(record?.etag!==etag) throw new HttpError(409,'Conflict');
+        record={state:structuredClone(state),etag:randomBytes(8).toString('hex')};
+      }
+    };
+  }
+  const code=randomBytes(24).toString('base64url');
+  const store={...storage(),inbox:storage(),verifyInvitation:async s=>s===code};
+  const env={VERCEL_ENV:'production',BLOB_STORE_ID:'private'};
+  const request=await client(t,env,store);
+  const msg={name:'Student',email:'one@example.test',topic:'Collaboration',message:'A private idea'};
+  const preview=await client(t,{...env,VERCEL_ENV:'preview'},store);
+  assert.equal((await preview('/connect',msg)).status,503);
+  assert.equal(await store.inbox.load(),null);
+  assert.equal((await request('/api/index?route=connect',msg)).status,303);
+  assert.equal(await store.load(),null);
+  assert.equal((await store.inbox.load()).state.messages.length,1);
+  const password=randomBytes(24).toString('hex');
+  const fields={username:'chair',password,confirm:password,code};
+  assert.equal((await request('/club/setup',fields)).status,303);
+  const login=await request('/club/login',fields);
+  const session=login.headers.get('set-cookie').split(';')[0];
+  const fresh=await client(t,env,store);
+  const html=await (await fresh('/club/inbox',null,session)).text();
+  assert.match(html,/A private idea/);
+  const csrf=html.match(/name="csrf" value="([^"]+)"/)[1];
+  const id=(await store.inbox.load()).state.messages[0].id;
+  assert.equal((await fresh('/club/inbox',{id,csrf,action:'handled'},session)).status,303);
+  assert.match(await (await request('/club/inbox.csv',null,session)).text(),/Handled/);
+  assert.doesNotMatch(JSON.stringify(await store.load()),/one@example|A private idea/);
+  const save=store.inbox.save;
+  let writes=0;
+  store.inbox.save=async(...args)=>{
+    if (++writes===1) throw new HttpError(409,'Conflict');
+    await save(...args);
+  };
+  assert.equal((await request('/connect',{...msg,message:'second note'})).status,303);
+  assert.equal(writes,2);
+  assert.equal((await store.inbox.load()).state.messages.length,2);
+  store.inbox.save=async()=>{throw new HttpError(503,'Cannot persist');};
+  assert.equal((await fresh('/connect',{...msg,message:'third note'})).status,503);
+  assert.equal((await store.inbox.load()).state.messages.length,2);
+  store.inbox.load=async()=>{throw Error('Unavailable');};
+  assert.equal((await request('/')).status,200);
+  assert.equal((await request('/club/events',null,session)).status,200);
+  assert.equal((await request('/club/inbox')).status,303);
+});
+
+test('only the configured president can create a session for a managed club',async t=>{
+  const db=openDatabase(':memory:');
+  const password=randomBytes(24).toString('hex');
+  await setPassword(db,'chair',password);
+  const hash=db.prepare('SELECT password FROM members').get().password;
+  db.close();
+  const env={VERCEL_ENV:'production',BLOB_STORE_ID:'private',CLUB_PRESIDENT:'chair',
+    CLUB_MEMBERS:JSON.stringify({chair:hash,editor:hash})};
+  const request=await client(t,env,{load:async()=>null,save:async()=>{}});
+  assert.equal((await request('/club/login',{username:'editor',password})).status,401);
+  assert.equal((await request('/club/login',{username:'chair',password})).status,303);
 });

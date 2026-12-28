@@ -10,6 +10,7 @@
     { "source": "/events", "destination": "/api/index?route=events" },
     { "source": "/events/:id", "destination": "/api/index?route=events/:id" },
     { "source": "/labs/:name", "destination": "/api/index?route=labs/:name" },
+    { "source": "/connect", "destination": "/api/index?route=connect" },
     { "source": "/club", "destination": "/api/index?route=club" },
     { "source": "/club/:rest*", "destination": "/api/index?route=club/:rest*" }
   ]

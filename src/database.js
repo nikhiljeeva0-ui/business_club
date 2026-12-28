@@ -20,6 +20,12 @@ export function openDatabase(path = process.env.DB_PATH || 'data/club.sqlite') {
   const db = new DatabaseSync(path);
   db.exec('PRAGMA busy_timeout=5000; PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON;');
   transaction(db, () => {
+    // Existing local installations keep their club data when the inbox is added.
+    db.exec(`CREATE TABLE IF NOT EXISTS messages (
+      id TEXT PRIMARY KEY, name TEXT NOT NULL, email TEXT NOT NULL, course TEXT NOT NULL,
+      topic TEXT NOT NULL, message TEXT NOT NULL, created INTEGER NOT NULL,
+      handled INTEGER NOT NULL DEFAULT 0 CHECK (handled IN (0,1))
+    ) STRICT`);
     if (db.prepare('PRAGMA user_version').get().user_version !== 0) return;
     db.exec(`
       CREATE TABLE members (

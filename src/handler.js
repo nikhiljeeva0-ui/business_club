@@ -1,4 +1,5 @@
-import { cookie, loginLimit, session, signIn } from './auth.js';
+import { cookie, loginLimit, session, signIn, isPresident } from './auth.js';
+import { receive, confirmation, inboxCSV, updateMessage } from './inbox.js';
 import { publicView } from './public.js';
 import { loginPage, workspace, save } from './workspace.js';
 import { problem, HttpError } from './layout.js';
@@ -6,7 +7,7 @@ import { problem, HttpError } from './layout.js';
 import { setupPage, enroll } from './enrollment.js';
 import { readPublic } from './database.js';
 
-async function formData(req, origin) {
+async function formData(req, origin, limit=200000) {
   if (req.headers.origin!==origin) throw new HttpError(403,'Open the form on the club site and try again.');
   if (req.headers['content-type']?.split(';')[0]!=='application/x-www-form-urlencoded') {
     throw new HttpError(415,'Expected form data.');
@@ -15,21 +16,22 @@ async function formData(req, origin) {
   if (req.readableEnded && req.body != null) {
     const body = Buffer.isBuffer(req.body) ? req.body.toString('utf8') : req.body;
     const params = new URLSearchParams(body);
-    if (params.toString().length > 200000) throw new HttpError(413,'Entry too long.');
+    if (params.toString().length > limit) throw new HttpError(413,'Entry too long.');
     return params;
   }
   const buffers=[];
   let size=0;
   for await (const chunk of req) {
     size+=chunk.length;
-    if(size>200000) throw new HttpError(413,'Entry too long.');
+    if(size>limit) throw new HttpError(413,'Entry too long.');
     buffers.push(chunk);
   }
   return new URLSearchParams(Buffer.concat(buffers).toString('utf8'));
 }
 
 export function createHandler(db, {
-  origin, assets=new Map(), login=loginLimit(), persist=async()=>{}, membersEnabled=true, setup=null
+  origin, assets=new Map(), login=loginLimit(), persist=async()=>{}, membersEnabled=true, setup=null,
+  president, openInbox=async()=>async()=>{}
 }={}) {
   if (origin && (!/^https?:\/\//.test(origin) || new URL(origin).origin!==origin)) {
     throw Error('Set PUBLIC_ORIGIN to a full site origin without a trailing slash.');
@@ -47,12 +49,19 @@ export function createHandler(db, {
     res.setHeader('Referrer-Policy','same-origin');
     res.setHeader('X-Frame-Options','DENY');
     res.setHeader('Content-Security-Policy',"default-src 'self'; base-uri 'none'; frame-ancestors 'none'; object-src 'none'; form-action 'self'");
-    let privatePage=false;
+    const json=(status,message)=>send(status,JSON.stringify({message}),'application/json; charset=utf-8');
+    let privatePage=false,replyJSON=false;
     try {
       const url=new URL(req.url,'http://localhost');
       const path=url.pathname.replace(/\/+$/,'') || '/';
       const get=['GET','HEAD'].includes(req.method);
       privatePage=path==='/club' || path.startsWith('/club/');
+      if (path==='/connect' && req.method==='POST') {
+        replyJSON=req.headers.accept?.includes('application/json');
+        const form=await formData(req,origin || 'http://'+req.headers.host,20000);
+        await receive(db,openInbox,form);
+        return replyJSON ? json(200,confirmation) : redirect('/?sent=1#connect');
+      }
       if (!get && !(privatePage && req.method==='POST')) throw new HttpError(405,'Method unavailable.');
       const asset=assets.get(path);
       if(asset) {
@@ -63,7 +72,7 @@ export function createHandler(db, {
       res.setHeader('X-Robots-Tag','noindex, nofollow');
       if (setup && !membersEnabled) {
         if (get) return path==='/club' ? send(200,setupPage()) : redirect('/club');
-        if (path!=='/club/setup') throw new HttpError(403,'Member setup required.');
+        if (path!=='/club/setup') throw new HttpError(403,'President setup required.');
         const form=await formData(req,origin);
         const accepted=await login(req.socket?.remoteAddress,async()=>
           (await enroll(db,form,setup)) || null);
@@ -75,16 +84,24 @@ export function createHandler(db, {
       if (!membersEnabled) {
         return send(503,problem(503,'The private club workspace is awaiting setup. Student pages are open.'));
       }
-      const user=session(db,req);
+      const current=session(db,req);
+      const user=current && isPresident(db,current.username,president) ? current : null;
       if(get) {
         if (!user) return path==='/club'?send(200,loginPage()):redirect('/club');
         if (path==='/club' || path==='/club/login') return redirect('/club/events');
+        if (path==='/club/inbox' || path==='/club/inbox.csv') {
+          await openInbox();
+          if (path==='/club/inbox.csv') {
+            res.setHeader('Content-Disposition','attachment; filename="club-inbox.csv"');
+            return send(200,inboxCSV(db),'text/csv; charset=utf-8');
+          }
+        }
         return send(200,workspace(db,path,user,url.searchParams));
       }
       const form=await formData(req,origin || 'http://'+req.headers.host);
       if(path==='/club/login') {
         const token=await login(req.socket?.remoteAddress,()=>
-          signIn(db,form.get('username')||'',form.get('password')||''));
+          signIn(db,form.get('username')||'',form.get('password')||'',president));
         if(token===false) return send(429,loginPage('Too many attempts. Try again later.'));
         if(!token) return send(401,loginPage('Username or password was incorrect.'));
         await persist();
@@ -99,6 +116,12 @@ export function createHandler(db, {
         res.setHeader('Set-Cookie',cookie('',secure));
         return redirect('/club');
       }
+      if (path==='/club/inbox') {
+        const commit=await openInbox();
+        const target=updateMessage(db,form);
+        await commit();
+        return redirect(target);
+      }
       const target=save(db,path,form);
       await persist();
       return redirect(target);
@@ -106,6 +129,7 @@ export function createHandler(db, {
       if(!(error instanceof HttpError)) console.error(error);
       const code=error.status || 500;
       const text=error instanceof HttpError ? error.message : 'Please try again later.';
+      if (replyJSON) return json(code,text);
       return send(code,privatePage?problem(code,text,'/club','Back to workspace'):problem(code,text));
     }
   };

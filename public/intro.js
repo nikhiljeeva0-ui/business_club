@@ -1,18 +1,24 @@
-// Leave the site usable if storage or motion is disabled, or the visitor follows a deep link.
+// Leave the page available on deep links, with reduced motion or without storage.
 try {
-  if (!location.hash && !matchMedia('(prefers-reduced-motion: reduce)').matches &&
-      !sessionStorage.getItem('club-welcome')) {
-    sessionStorage.setItem('club-welcome','seen');
-    const root = document.documentElement;
-    const finish = () => {
+  const key='club-flight-v1';
+  if (!location.hash && !location.search && !matchMedia('(prefers-reduced-motion: reduce)').matches &&
+      !sessionStorage.getItem(key)) {
+    sessionStorage.setItem(key,'seen');
+    const root=document.documentElement;
+    function finish() {
       root.classList.remove('opening','revealing');
-      document.removeEventListener('keydown', finish);
-      document.removeEventListener('pointerdown', finish);
-    };
+      document.removeEventListener('keydown',finish);
+      document.removeEventListener('pointerdown',finish);
+      document.removeEventListener('wheel',finish);
+    }
     root.classList.add('opening');
-    document.addEventListener('keydown', finish);
-    document.addEventListener('pointerdown', finish);
-    setTimeout(()=>{ if (root.classList.contains('opening')) root.classList.add('revealing'); },940);
-    setTimeout(finish,1450);
+    document.addEventListener('keydown',finish);
+    document.addEventListener('pointerdown',finish);
+    document.addEventListener('wheel',finish,{passive:true});
+    document.addEventListener('DOMContentLoaded',()=>{
+      setTimeout(()=>{if(root.classList.contains('opening'))root.classList.add('revealing');},1430);
+      setTimeout(finish,1990);
+    },{once:true});
+    setTimeout(finish,3200);
   }
 } catch { /* The homepage is visible by default. */ }

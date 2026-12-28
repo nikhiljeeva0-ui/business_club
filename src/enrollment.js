@@ -27,16 +27,16 @@ export async function verifyInvitation(input) {
 }
 
 export function setupPage(message='') {
-  return document('First member',`<main class="access">
+  return document('President setup',`<main class="access">
     <form class="editor" method="post" action="/club/setup">
-      ${brand}<p class="eyebrow">Members only</p><h1>Set up the club.</h1>
-      <p>Use the one-time code from the club’s private Vercel storage to create the first account.</p>
+      ${brand}<p class="eyebrow">President only</p><h1>Set up admin access.</h1>
+      <p>Use the one-time code from the club’s private Vercel storage to create the president’s account.</p>
       ${message ? `<p role="alert">${h(message)}</p>` : ''}
       <label>Setup code<input name="code" type="password" required maxlength="32" autocomplete="one-time-code"></label>
       <label>Choose a username<input name="username" required minlength="3" maxlength="40" autocomplete="username" autocapitalize="none"></label>
       <label>Choose a password (12+ characters)<input name="password" type="password" required minlength="12" maxlength="256" autocomplete="new-password"></label>
       <label>Confirm password<input name="confirm" type="password" required minlength="12" maxlength="256" autocomplete="new-password"></label>
-      <button class="btn">Create first account</button><a class="text-link" href="/">← Student view</a>
+      <button class="btn">Create president account</button><a class="text-link" href="/">← Student view</a>
     </form></main>`,'private');
 }
 

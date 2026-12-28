@@ -6,21 +6,29 @@ A student-facing programme and a private workspace for the Business Club at PW I
 
 [Open the production site](https://businessclub-one.vercel.app). The connected Vercel project builds the `main` branch. The build command is `npm run build`. Only `public/` is served as static content. Rewrites send the student pages and club workspace to `api/index.js` on Node.js 24.
 
-### Set up the first club account
+### Set up the president’s account
 
 1. Open the Vercel project’s **Storage** tab, then the private **pw-ioi-business-club** store. In **Browser**, download `club-setup.txt`. Keep the code private.
 2. Open [the club workspace](https://businessclub-one.vercel.app/club). Enter the code, choose your username and set your password. Sign in on the next screen.
 3. Delete your downloaded copy. The first successful registration disables the code immediately. The file is set to expire after seven days. If an unused file expires, redeploy production to generate another.
 
-There is no open sign-up. Only the Vercel project owner or an authorised operator with access to the private store should claim the first account. The initial password is stored as a salted scrypt hash in the private snapshot. The code and password never belong in Git or chat.
+There is no open sign-up. The president needs the private setup code from the Vercel project owner. The footer link leads to setup until the account is claimed, then to sign-in. The initial password is stored as a salted scrypt hash in the private snapshot. The code and password never belong in Git or chat.
 
-### Manage multiple accounts or recover access
+### Change president or recover access
 
-To replace the initial account with an explicit access list, run `npm ci`, then `npm run member -- add editor` on a trusted computer. Repeat for each authorised member, including the owner. Run `node tools/member.js export` to generate a JSON object of usernames and salted password hashes.
+The single account created with the private code is the president. To replace it, use a fresh local database on a trusted machine, run `npm ci`, then `npm run member -- add president`. Run `node tools/member.js export` to generate a JSON object of usernames and salted password hashes.
 
-In **Settings → Environment Variables**, set `CLUB_MEMBERS` to that JSON object for **Production**, mark it sensitive and redeploy. This list replaces the initial account. Update it after membership changes. Use `{}` to disable sign-in. Retire obsolete deployments when revoking access.
+Set `CLUB_MEMBERS` to that JSON object in **Settings → Environment Variables** for **Production**, mark it sensitive and redeploy. This replaces the initial account. If multiple accounts exist, set `CLUB_PRESIDENT` to the president’s username. Without an explicit selection, a multi-account installation blocks all sign-ins. The app checks the selection on existing sessions too. For a handover, remove old credentials from the configuration and retire obsolete deployments. Use `{}` to disable sign-in.
 
 The private production Blob store is connected using Vercel's default storage variables. A request loads a snapshot into an isolated SQLite database. Each write checks the last ETag before saving. Two simultaneous updates can trigger a conflict, which requires reloading the form. Preview deployments use the initial plan and cannot edit production through the app. Local database edits do not automatically transfer to Vercel.
+
+## Contact and student privacy
+
+Students can [connect with the president](https://businessclub-one.vercel.app/#connect) without an account. The form requests a name, email, topic, message and optional course and year. Submissions go directly to **Admin panel → Inbox**. The president can open a reply in their email app, mark a message handled, reopen it, or permanently delete it. Email delivery is manual. **Download CSV** exports the inbox for import into a private Google Sheet. There is no automatic Google sync.
+
+Production stores these messages separately in the private `pw-ioi/inbox-v1.json` blob. A student can submit before the president claims the account. The public timetable never includes these records. Previews cannot submit. On a single server, messages live in the local SQLite database. Treat the database, storage access, backups and exported files as private student data. Remove messages and copies when no longer needed.
+
+The small-club inbox holds up to 1,000 messages. Delete resolved messages to make space. Within ten minutes, the form deduplicates identical notes and accepts up to three messages per email address and sixty overall. If delivery fails, the enhanced form retains the text for a retry. The app does not verify ownership of email addresses.
 
 ## Run locally
 
@@ -28,44 +36,44 @@ Install Node.js 24 LTS (24.2 or later). From the project directory, run
 
 ```sh
 npm ci
-npm run member -- add editor
+npm run member -- add president
 npm start
 ```
 
 Choose a private password of at least 12 characters when prompted. The server also runs with no accounts configured. No member, shared password or public sign-up is included.
 
 - Open [the student site](http://127.0.0.1:3000/) to see the public pages.
-- Open [the club workspace](http://127.0.0.1:3000/club) to sign in. Share this path with authorised members. Public pages contain no login link.
+- Open [the club workspace](http://127.0.0.1:3000/club) to sign in. Only the president can open the admin tools. The link is in the public footer.
 - For development, run `npm run dev`. Restart the server after changes to assets in `public/`.
 
 ## Publish the club programme
 
 The first run creates the 12-month plan and six proposed activities. The four flagships are Finance 101, Market Masters, Zero to Founder and Campus Startup Expo. The two additional activities are Trading floor and Zero to Hero. No dates, member profiles, finished work or attendance figures are assumed. Review the proposed activities before launch. Save any unapproved activity as a draft.
 
-1. **Events** — create an event, select a month, artwork and optional practice activity. Enter the schedule in India Standard Time. A draft stays in the workspace. Publish it as upcoming to make it visible to students.
+1. **Events** — use **+ New event** to create an event, select a month, artwork and optional practice activity. Enter the schedule in India Standard Time. A draft stays in the workspace. Publish it as upcoming to make it visible to students.
 2. **After the event** — change the status to Completed, add a recap and optional topics, and choose whether to mark that month complete. Publish once to update the event and the roadmap together. Event status is explicit. A date passing never fabricates a recap.
 3. **Roadmap** — maintain the focus, output and progress for each month. The counter tracks completed months independently from the event count.
 4. **Student work** — add an approved HTTPS link, summary and month. Published work appears in Recaps. Obtain consent for any material featuring students. Confirm the destination is publicly shareable.
-5. **Review and Playbook** — keep monthly observations, procedures and handover notes private to members. Keep credentials and sensitive financial records out of shared notes.
+5. **Review and Playbook** — keep monthly observations, procedures and handover notes private to the president. Keep credentials and sensitive financial records out of shared notes.
 
-When two members edit the same entry, the second save prompts a reload. Removing an event removes its recap. To hide it temporarily, use Draft. Published changes appear on the next page request.
+If two tabs edit the same entry, the second save prompts a reload. In Events, select **Delete** next to an event, review the title, then **Delete permanently** to remove the event and its recap. To hide it temporarily, use Draft. Published changes appear on the next page request.
 
 The homepage introduces five tracks. Business has a coffee stall pricing case and Marketing has a campaign poster builder. Startups follows an idea through five stages. Finance has a budget worksheet. Trading has 25 fictional sessions and a paper trade exercise. Each activity connects to the roadmap, the public event list and the next track. The practice activities run in the browser and retain no student data. The club welcome plays once per tab and skips on a key, tap or reduced-motion preference.
 
 The Events page puts undated Trading floor simulations and Zero to Hero startup programmes in Practice activities. Assigning a date moves them into the calendar. The home page shows up to four upcoming calendar entries, prioritising scheduled dates. The club workspace can attach any of the five activities to an event.
 
-## Member accounts
+## Local account management
 
-Use the same database path as the server. Each named member can edit club content. Only a server operator can issue, reset or revoke accounts.
+Use the same database path as the server. One account is treated as the president. With multiple accounts, set `CLUB_PRESIDENT` to select the one allowed to sign in. Only a server operator can issue, reset or revoke accounts.
 
 ```sh
 npm run member -- list
-npm run member -- add another-editor
-npm run member -- reset another-editor
-npm run member -- remove another-editor
+npm run member -- add next-president
+npm run member -- reset next-president
+npm run member -- remove next-president
 ```
 
-Resetting or removing an account invalidates its sessions. Sessions expire after eight hours. Passwords are salted and hashed using scrypt. The database also contains private notes. Keep it outside public assets and Git.
+Resetting or removing an account invalidates its sessions. Sessions expire after eight hours. Passwords are salted and hashed using scrypt. The database also contains private notes and student messages. Keep it outside public assets and Git.
 
 ## Build and test
 
@@ -97,6 +105,6 @@ Back up with an SQLite-aware backup tool or stop the process before copying the 
 
 - `src/server.js` handles HTTP requests, assets, form origin checks and sessions.
 - `src/database.js` and `src/plan.js` define the initial programme and persistence.
-- `src/public.js`, `src/layout.js`, `src/tracks.js` and `src/labs.js` render the student pages.
-- `src/workspace.js` and `src/auth.js` provide editing, validation and access control.
+- `src/public.js`, `src/welcome.js`, `src/layout.js`, `src/tracks.js` and `src/labs.js` render the student pages.
+- `src/workspace.js`, `src/inbox.js` and `src/auth.js` provide editing, validation and access control.
 - `public/` contains the painted artwork, animations, interactive labs and local DM Sans and Fraunces fonts. The font licences are in `public/fonts/`.

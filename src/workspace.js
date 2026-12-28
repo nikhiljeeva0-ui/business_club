@@ -1,9 +1,10 @@
 import { escape as h, document, brand, button, two, arrow, field, HttpError, schedule } from './layout.js';
 import { statusNames, monthStates, artwork, labs, notes } from './plan.js';
+import { inboxView } from './inbox.js';
 import { transaction } from './database.js';
 
 const sections = {
-  events:'Events', roadmap:'Roadmap', work:'Student work', review:'Review', playbook:'Playbook'
+  events:'Events', inbox:'Inbox', roadmap:'Roadmap', work:'Student work', review:'Review', playbook:'Playbook'
 };
 const input = (label, name, value, limit, required=true, type='text') =>
   `<label>${label}<input type="${type}" name="${name}" value="${h(value)}" maxlength="${limit}" ${required?'required':''}></label>`;
@@ -18,7 +19,7 @@ const monthSelect = value=>select('Roadmap month','month',value,Object.fromEntri
 export function loginPage(message='') {
   return document('Club access', `<main class="access">
     <form method="post" action="/club/login" class="editor">
-      ${brand}<p class="eyebrow">Members only</p><h1>Club workspace</h1>
+      ${brand}<p class="eyebrow">President only</p><h1>Admin panel</h1>
       ${message?`<p role="alert">${h(message)}</p>`:''}
       <label>Username<input name="username" autocomplete="username" maxlength="40" required></label>
       <label>Password<input type="password" autocomplete="current-password" name="password" maxlength="256" required></label>
@@ -30,10 +31,10 @@ function shell(user, section, title, inner, saved, action) {
   const tabs = Object.entries(sections).map(([key,label])=>
     `<a href="/club/${key}" ${section===key?'aria-current="page"':''}>${label}</a>`).join('');
   return document(title,`<div class="workspace">
-    <aside>${brand}<p>Club workspace</p><nav aria-label="Workspace">${tabs}</nav>
+    <aside>${brand}<p>Admin panel</p><nav aria-label="Workspace">${tabs}</nav>
     <div class="account"><a href="/" target="_blank" rel="noopener">Student view ↗</a>
     <form method="post" action="/club/logout">${csrf(user)}<button>Sign out</button></form></div></aside>
-    <main><p class="eyebrow">Members only &nbsp; / &nbsp; ${h(user.username)}</p>
+    <main><p class="eyebrow">President only &nbsp; / &nbsp; ${h(user.username)}</p>
     <div class="heading"><h1>${h(title)}</h1>${action}</div>
     ${saved ? `<p role="status" class="notice">${saved==='removed'?'Entry removed.':saved==='published'?'Student view updated.':'Saved privately.'}</p>` : ''}
     ${inner}</main></div>`,'private');
@@ -48,7 +49,7 @@ function editor(section, data, fields, user, action) {
     ${fields}
     <div class="actions"><button id="submit" class="btn">${action}</button>
       ${section in notes?'':`<a href="/club/${section}">Cancel</a>`}</div>
-  </form>${remove?`<details><summary>Remove entry</summary>
+  </form>${remove?`<details><summary>Delete ${section==='events'?'event':'project'}</summary>
     <form data-confirm method="post" action="${href}/remove">
     ${csrf(user)}${field('version',data.version)}
     <button class="danger">Delete permanently</button></form></details>`:''}`;
@@ -85,17 +86,26 @@ function monthFields(m) {
     ${textarea('What students make','outcome',m.outcome,800)}`;
 }
 
-function listing(db,section) {
+function listing(db,section,user) {
   const rows = section==='events' ? db.prepare('SELECT * FROM events ORDER BY month,id').all()
     : section==='roadmap' ? db.prepare('SELECT * FROM months ORDER BY id').all()
     : db.prepare('SELECT * FROM work ORDER BY month DESC,id DESC').all();
   const list=rows.map(row => {
     const state = section==='events' ? statusNames[row.status] : section==='roadmap' ?
       monthStates[row.status] : row.published ? 'Published' : 'Draft';
-    return `<a href="/club/${section}/${row.id}" class="entry"><span>M${two(row.month||row.id)}</span>
+    const entry=`<a href="/club/${section}/${row.id}" class="entry"><span>M${two(row.month||row.id)}</span>
       <b>${h(row.title)}${row.starts?`<small>${schedule(row.starts)}</small>`:''}</b><span>${state}</span>${arrow}</a>`;
+    if (section!=='events') return entry;
+    return `<div class="event-row">${entry}
+      <details class="delete-event"><summary aria-label="Delete ${h(row.title)}">Delete</summary>
+        <form method="post" action="/club/events/${row.id}/remove">
+          ${csrf(user)}${field('version',row.version)}
+          <p>Delete “${h(row.title)}” and its recap?</p>
+          <button class="danger">Delete permanently</button>
+        </form>
+      </details></div>`;
   }).join('');
-  return `<div class="entries">${list || '<p>No projects yet. Add the first one above.</p>'}</div>`;
+  return `<div class="entries">${list || '<p>No entries yet. Add the first one above.</p>'}</div>`;
 }
 
 function route(db,path) {
@@ -120,15 +130,19 @@ function route(db,path) {
 }
 
 export function workspace(db, path, user, params) {
+  if (path==='/club/inbox') {
+    return shell(user,'inbox','Inbox',inboxView(db,user,params),params.get('saved'),
+      '<a href="/club/inbox.csv" download class="btn">Download CSV ↓</a>');
+  }
   const {section,data,remove}=route(db,path);
   if (remove) throw new HttpError(405,'Use the remove button.');
   let title=sections[section], inner, action='';
   if (!data) {
-    inner=listing(db,section);
+    inner=listing(db,section,user);
     if (section!=='roadmap') action=button('/club/'+section+'/new',section==='work'?'+ Add project':'+ New event');
   } else if (section in notes) {
     title=notes[section][0];
-    inner=editor(section,data,textarea('Shared club notes · only members can read these','body',data.body,20000,false),user,'Save privately');
+    inner=editor(section,data,textarea('Private notes for the president','body',data.body,20000,false),user,'Save privately');
   } else {
     const type=section==='work'?'project':'event';
     title=section==='roadmap'?'Month '+two(data.id):(data.id?'Edit ':'New ')+type;
@@ -173,7 +187,7 @@ function validate(form) {
 }
 
 function changed(result) {
-  if (!result.changes) throw new HttpError(409,'Another member changed this entry. Reload it before saving.');
+  if (!result.changes) throw new HttpError(409,'This entry has changed. Reload it before saving.');
 }
 
 export function save(db,path,form) {

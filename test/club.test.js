@@ -57,9 +57,10 @@ test('all public routes and links are browsable without an account',async t=>{
   for(const url of pending) {
     const body=await html(url);
     visited.add(url);
-    assert.doesNotMatch(body,/href="\/club|password|name="csrf"|sign in/i);
+    assert.match(body,/href="\/club"[^>]+president only/i);
+    assert.doesNotMatch(body,/href="\/club\/|password|name="csrf"|sign in/i);
     for (const [,href] of body.matchAll(/href="(\/[^"]*)"/g)) {
-      if (href.includes('.')) continue;
+      if (href==='/club' || href.includes('.')) continue;
       pending.add(href.split('#')[0]);
     }
     assert.ok(pending.size<100);
@@ -81,7 +82,7 @@ test('all public routes and links are browsable without an account',async t=>{
 test('private data and writes require an active member session',async t=>{
   const {post,get,html}=await fixture(t);
   assert.equal((await get('/club/playbook')).headers.get('location'),'/club');
-  assert.match(await html('/club'),/Members only/);
+  assert.match(await html('/club'),/President only/);
   assert.equal((await post('/club/events/new',event)).status,401);
   assert.equal((await post('/events',event)).status,405);
   assert.equal((await post('/club/login',{username:'nobody',password:password()})).status,401);
@@ -196,7 +197,7 @@ test('the workspace renders the form controls for each administrative action',as
     const view=await html('/club/'+suffix);
     assert.match(view,/name="version"/);
     assert.match(view,/name="csrf"/);
-    assert.match(view,/Members only/);
+    assert.match(view,/President only/);
   }
   assert.match(await html('/club/events/1'),/id="event-status"/);
   assert.match(await html('/club/events/1'),/name="monthv12"/);
@@ -249,4 +250,74 @@ test('member-created events can use both new interactive activities',async t=>{
     assert.match(page,/Case &amp; campaign/);
     assert.doesNotMatch(page,/private recap/);
   }
+});
+
+const note={
+  name:'<Test Student>',email:'student@example.test',topic:'Event idea',course:'BTech, Year 1',
+  message:'=SUM(4,7)\nA "case" for campus coffee <script>alert(1)</script>'
+};
+
+test('homepage contact validates and stores private messages, limits spam and supports retries',async t=>{
+  const {html,post,db,get}=await fixture(t);
+  const home=await html('/');
+  assert.match(home,/id="connect"[\s\S]*action="\/connect"/);
+  assert.ok(home.indexOf('id="connect"')>home.indexOf('class="wrap community'));
+  assert.equal((await post('/connect',note,{origin:'https://elsewhere.test'})).status,403);
+  for (const fields of [{name:''},{email:'a@bad'},{message:' '},{topic:'Invalid'},{course:'x'.repeat(81)},{website:'spam'}]) {
+    assert.equal((await post('/connect',{...note,...fields})).status,400);
+  }
+  assert.equal((await post('/connect',{...note,message:'a'.repeat(20000)})).status,413);
+  assert.equal(db.prepare('SELECT count(*) n FROM messages').get().n,0);
+  const saved=await post('/connect',note,{accept:'application/json'});
+  assert.equal(saved.status,200);
+  assert.match((await saved.json()).message,/president’s inbox/);
+  const redirect=await post('/connect',note);
+  assert.equal(redirect.headers.get('location'),'/?sent=1#connect');
+  assert.equal(db.prepare('SELECT count(*) n FROM messages').get().n,1);
+  for(const path of ['/','/events','/roadmap','/recaps','/club']) {
+    assert.doesNotMatch(await html(path),/student@example|Test Student/);
+  }
+  for(const path of ['/club/inbox','/club/inbox.csv']) {
+    assert.equal((await get(path)).headers.get('location'),'/club');
+  }
+  assert.equal((await post('/club/inbox',{action:'delete'})).status,401);
+  for(let i=2;i<=4;i++){
+    const res=await post('/connect',{...note,message:'Message '+i});
+    assert.equal(res.status,i<=3?303:429);
+  }
+});
+
+test('president can triage, export and delete a message without exposing HTML or spreadsheet formulas',async t=>{
+  const {html,post,db,get}=await fixture(t,true);
+  assert.match(await html('/club/events'),/Delete permanently/);
+  assert.equal((await post('/connect',note)).status,303);
+  const inbox=await html('/club/inbox');
+  assert.match(inbox,/&lt;Test Student&gt;/);
+  assert.match(inbox,/&lt;script&gt;/);
+  assert.match(inbox,/mailto:student@example\.test/);
+  const {id}=db.prepare('SELECT id FROM messages').get();
+  assert.ok(inbox.includes(id));
+  assert.equal((await post('/club/inbox',{id,action:'delete',csrf:'bad'})).status,403);
+  assert.equal((await post('/club/inbox',{id,action:'handled'})).status,303);
+  assert.match(await html('/club/inbox'),/Reopen/);
+  const download=await get('/club/inbox.csv');
+  assert.match(download.headers.get('content-type'),/^text\/csv/);
+  assert.match(download.headers.get('content-disposition'),/attachment/);
+  assert.equal(download.headers.get('cache-control'),'no-store');
+  const csv=await download.text();
+  assert.match(csv,/"'=SUM\(4,7\)/);
+  assert.match(csv,/""case""/);
+  assert.match(csv,/"Handled"/);
+  assert.equal((await post('/club/inbox',{id,action:'delete'})).status,303);
+  assert.doesNotMatch(await html('/club/inbox'),/student@example/);
+  assert.doesNotMatch(await (await get('/club/inbox.csv')).text(),/student@example/);
+});
+
+test('multiple accounts require a designated president, even with a previously valid session',async t=>{
+  const {db,post,get}=await fixture(t,true);
+  const second=password();
+  await setPassword(db,'another',second);
+  assert.equal((await get('/club/inbox')).status,303);
+  assert.equal((await post('/club/events/new',event)).status,401);
+  assert.equal((await post('/club/login',{username:'another',password:second})).status,401);
 });

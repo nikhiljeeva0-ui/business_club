@@ -9,6 +9,14 @@ export const tracks = {
   trading: { name:'Trading', line:'Try a paper trade', month:3, theme:'night' }
 };
 
+const prompts = {
+  business:'What should a cup of campus coffee cost?',
+  marketing:'Which offer will bring students back?',
+  startup:'Can a campus problem become a venture?',
+  budget:'Will your money last the month?',
+  trading:'Would you buy, hold or sell in a simulation?'
+};
+
 const drawings = {
   business: `<g transform="rotate(-9 58 46)">
     <path fill="currentColor" d="M13 33h83v48H13z"/>
@@ -55,7 +63,9 @@ export function trackLinks() {
     <h2 id="track-title">Explore our tracks<span>.</span></h2>
     <div class="track-grid">${Object.entries(tracks).map(([key,t])=>
       `<a href="/labs/${key}" class="track tone-${key}">
-        ${illustration(key)}${arrow}<h3>${t.name}</h3><span>${t.line}</span>
+        <div class="track-front">${illustration(key)}${arrow}<h3>${t.name}</h3><span>${t.line}</span></div>
+        <div class="track-back" aria-hidden="true"><strong>${t.name}</strong>
+          <p>${prompts[key]}</p><b>Try it ${arrow}</b></div>
       </a>`).join('')}</div>
   </section>`;
 }

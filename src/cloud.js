@@ -1,7 +1,7 @@
 import { openDatabase } from './database.js';
 import { createHandler } from './handler.js';
 import { loginLimit } from './auth.js';
-import { problem } from './layout.js';
+import { problem, HttpError } from './layout.js';
 import { addMembers, privateStore, restore, snapshot } from './cloud-store.js';
 
 export function cloudHandler(env, store=privateStore) {
@@ -40,7 +40,21 @@ export function cloudHandler(env, store=privateStore) {
         // and no longer accepts an invitation, including concurrent claims.
         await store.save(state,current?.etag);
       }
-      await createHandler(db,{origin,login,persist,membersEnabled,setup})(req,res);
+      // Only validated submissions and authenticated inbox requests read private messages.
+      async function openInbox() {
+        if (!connected || !store.inbox) throw new HttpError(503,'The inbox is offline. Please try again later.');
+        const record=await store.inbox.load();
+        db.exec('DELETE FROM messages');
+        if (record) {
+          if (record.state.schema!==1 || !Array.isArray(record.state.messages)) throw Error('Invalid inbox');
+          const insert=db.prepare('INSERT INTO messages(id,name,email,course,topic,message,created,handled) VALUES(?,?,?,?,?,?,?,?)');
+          for (const m of record.state.messages) insert.run(m.id,m.name,m.email,m.course,m.topic,m.message,m.created,m.handled);
+        }
+        return ()=>store.inbox.save({schema:1,messages:db.prepare('SELECT * FROM messages').all()},record?.etag);
+      }
+      await createHandler(db,{
+        origin,login,persist,membersEnabled,setup,openInbox,president:env.CLUB_PRESIDENT
+      })(req,res);
     } catch {
       // Never replace existing data with the initial plan after a failed read.
       res.writeHead(503,{'Cache-Control':'no-store','Content-Type':'text/html; charset=utf-8'});

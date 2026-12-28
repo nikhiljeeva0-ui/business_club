@@ -4,13 +4,10 @@ import { checkName } from './auth.js';
 import { transaction } from './database.js';
 import { HttpError } from './layout.js';
 
-// One private, versioned snapshot for this small club. A request owns its own
-// in-memory database. Never respond to a write until the store accepts it.
-const pathname = 'pw-ioi/club-v1.json';
+// Keep student messages separate from account setup, sessions and the schedule.
 const tables = ['months', 'events', 'work', 'notes'];
 
-export const privateStore = {
-  verifyInvitation,
+const versionedStore = pathname => ({
   async load() {
     const result = await get(pathname, { access:'private', useCache:false });
     if (result === null) return null;
@@ -30,6 +27,12 @@ export const privateStore = {
       throw new HttpError(503,'Club storage could not confirm this change. Reload and check the entry.');
     }
   }
+});
+
+export const privateStore = {
+  ...versionedStore('pw-ioi/club-v1.json'),
+  verifyInvitation,
+  inbox:versionedStore('pw-ioi/inbox-v1.json')
 };
 
 export function addMembers(db, config) {

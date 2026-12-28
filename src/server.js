@@ -20,7 +20,7 @@ function loadAssets() {
 }
 
 export function clubServer(db, origin=process.env.PUBLIC_ORIGIN) {
-  return createServer(createHandler(db,{origin,assets:loadAssets()}));
+  return createServer(createHandler(db,{origin,assets:loadAssets(),president:process.env.CLUB_PRESIDENT}));
 }
 
 if (import.meta.main) {

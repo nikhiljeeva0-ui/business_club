@@ -1,4 +1,5 @@
-import { page, arrow, button, check, two, mark, art, escape as h, schedule, HttpError } from './layout.js';
+import { page, arrow, button, check, two, art, escape as h, schedule, HttpError } from './layout.js';
+import { intro, connect } from './welcome.js';
 import { phases, monthStates } from './plan.js';
 import { labView } from './labs.js';
 import { trackLinks, trackFor, tracks, illustration } from './tracks.js';
@@ -8,27 +9,20 @@ const eventLink = e => '/events/' + e.id;
 const count = months => months.filter(m => m.status === 'completed').length + ' of 12 months complete';
 const empty = (message, href='/roadmap', label='Explore the roadmap') =>
   `<div class="empty"><p>${h(message)}</p>${button(href, label, 'plain')}</div>`;
-function intro() {
-  return `<div class="splash" aria-hidden="true"><div>
-    ${mark}<strong>PW IOI Business Club</strong>
-    <p><span>Learn.</span> <span>Build.</span> <span>Grow.</span></p>
-  </div></div>`;
-}
-
 // A scheduled session always belongs in the calendar, even when it includes a lab.
 const isPractice = e => !e.starts && (
   (e.lab==='trading' && e.kind==='Simulation') ||
   (e.lab==='startup' && e.kind==='Startup programme')
 );
 
-function home({months, planned, completed}) {
+function home({months, planned, completed}, params) {
   const calendar = planned.filter(e=>!isPractice(e));
   const focus = months.find(m=>m.status==='current') || months.find(m=>m.status==='planned') || months[11];
   return page('Home', 'Home', `
     <section class="wrap front">
       <div class="front-copy">
         <p class="eyebrow"><span></span> PW Institute of Innovation</p>
-        <h1><span>Big ideas.</span> <span>Built <em>together.</em></span></h1>
+        <h1 aria-label="Big ideas. Built together."><span>Big ideas.</span> <span>Built <em><span>to</span><span>ge</span><span>ther.</span></em></span></h1>
         <p class="intro-text">We’re the PW IOI Business Club. We solve business cases, run campaigns and build ventures on campus.</p>
         <div class="actions">
           <a class="btn" href="#tracks">Explore tracks ${arrow}</a>
@@ -42,7 +36,7 @@ function home({months, planned, completed}) {
     ${trackLinks()}
     <section class="year-band reveal"><div class="wrap">
       <div class="heading"><p class="eyebrow">The club roadmap</p><span>${count(months)}</span></div>
-      <h2>Learn together.<br>Build together.<br><em>Grow together.</em></h2>
+      <h2><span>Learn together.</span> <span>Build together.</span> <span><em>Grow together.</em></span></h2>
       <div class="year-now">
         <p class="eyebrow">${monthLabel(focus.id)} &nbsp; / &nbsp; ${monthStates[focus.status]}</p>
         <h3>${h(focus.title)}</h3><p>${h(focus.outcome)}</p>
@@ -62,7 +56,8 @@ function home({months, planned, completed}) {
       <div><p class="lead">How could we help a tech team find its first users, or a sports club pitch a sponsor?</p>
         <p>We plan to work with other clubs on research, promotion and events. Each team keeps its own voice and shares the credit.</p>
         ${button('/roadmap?month=7#focus','Explore partnerships','plain')}</div>
-    </section>`, { intro: intro() });
+    </section>
+    ${connect(params.get('sent')==='1')}`, { intro: intro() });
 }
 
 
@@ -178,7 +173,7 @@ function eventView(e, data) {
 }
 
 export function publicView(path, params, data) {
-  if (path==='/') return home(data);
+  if (path==='/') return home(data,params);
   if (path==='/roadmap') return roadmap(data,params);
   if (path==='/events') return eventsView(data, params.get('show')==='completed');
   if (path==='/recaps') return recaps(data);

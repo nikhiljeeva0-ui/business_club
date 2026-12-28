@@ -27,9 +27,9 @@ export function document(title, body, mode='', isHome=false) {
   <link rel="icon" href="/mark.svg?v=3">
   <link rel="preload" href="/fonts/DMSans-700.woff" as="font" type="font/woff" crossorigin>
   <link rel="preload" href="/fonts/Fraunces-400.woff" as="font" type="font/woff" crossorigin>
-  ${isHome ? '<link rel="preload" href="/art/club.webp" as="image"><script src="/intro.js?v=3"></script>' : ''}
-  <link rel="stylesheet" href="/site.css?v=3">
-  <script src="/site.js?v=3" type="module"></script>
+  ${isHome ? '<link rel="preload" href="/art/club.webp" as="image"><script src="/intro.js?v=4"></script>' : ''}
+  <link rel="stylesheet" href="/site.css?v=4">
+  <script src="/site.js?v=4" type="module"></script>
 </head><body class="${mode}">${body}</body></html>`;
 }
 
@@ -41,7 +41,11 @@ export function page(active, title, body, { theme='', intro='' }={}) {
     <header id="top" class="top"><div class="wrap mast">${brand}<nav aria-label="Main">${nav}</nav></div></header>
     <main id="main">${body}</main>
     <footer class="wrap">${brand}
-      <span>Learn together. &nbsp; Build together. &nbsp; Grow together.</span>
+      <nav aria-label="Club links">
+        <a href="/#connect">Connect with the President</a>
+        <a href="/club" rel="nofollow" aria-label="Admin panel, president only">
+          <svg width="16" height="16" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3m-4 4v3"/></svg>Admin panel</a>
+      </nav>
       <a href="#top" class="back-top">Back to top ↑</a>
     </footer>`, theme, !!intro);
 }

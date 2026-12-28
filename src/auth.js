@@ -26,7 +26,15 @@ export async function setPassword(db, input, password) {
   });
 }
 
-export async function signIn(db, username, password) {
+// The account claimed with the private invitation is the president. With
+// multiple provisioned accounts, require an explicit choice and fail closed.
+export function isPresident(db, name, configured) {
+  if (configured!==undefined) return name===configured.trim().toLowerCase();
+  const accounts=db.prepare('SELECT username FROM members LIMIT 2').all();
+  return accounts.length===1 && accounts[0].username===name;
+}
+
+export async function signIn(db, username, password, president) {
   const name = username.trim().toLowerCase();
   const user = db.prepare('SELECT password FROM members WHERE username=?').get(name);
   const [salt, encoded] = (user?.password ?? dummy).split(':');
@@ -34,6 +42,7 @@ export async function signIn(db, username, password) {
   if (!timingSafeEqual(key, Buffer.from(encoded, 'hex')) || !user) return null;
   const token = randomBytes(32).toString('hex');
   return transaction(db, () => {
+    if (!isPresident(db,name,president)) return null;
     // Recheck in case an account was revoked during password verification.
     if (!db.prepare('SELECT 1 FROM members WHERE username=? AND password=?').get(name, user.password)) return null;
     db.prepare('DELETE FROM sessions WHERE expires <= ?').run(Date.now());
