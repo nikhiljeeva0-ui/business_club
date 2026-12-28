@@ -24,6 +24,7 @@ export function intro() {
     <div class="welcome">${flight()}
       <div class="welcome-brand">${mark} PW IOI</div>
       <strong>Business <em>Club.</em></strong>
+      <div class="welcome-year">2026–27</div>
       <div class="paper-strips"><i></i><i></i><i></i><i></i><i></i></div>
     </div><small>Tap or press any key to skip</small>
   </div>`;

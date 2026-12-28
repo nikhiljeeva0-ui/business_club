@@ -27,7 +27,7 @@ function home({months, planned, completed, highlights=[]}, params) {
           <span><b>Build Together,</b></span>
           <span><b><em>Grow Together</em></b></span>
         </h1>
-        <p>We’re the PW IOI Business Club. We solve business cases,<br> run campaigns and build ventures on campus.</p>
+        <p>Solve cases, run campaigns and launch a business on campus.</p>
         <div class="actions">
           <a class="btn" href="#tracks">Explore tracks ${arrow}</a>
           ${button('/roadmap','View roadmap','plain')}

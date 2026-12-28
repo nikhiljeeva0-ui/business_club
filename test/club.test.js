@@ -416,6 +416,7 @@ test('team profiles, highlights and portfolios publish only approved material',a
 test('the original video and navigation lead the home page with membership links below',async t=>{
   const {html}=await fixture(t);
   const home=await html('/');
+  assert.match(home,/class="welcome-year">2026–27<\/div>/);
   const hero=home.split('<main id="main">')[1].trimStart().split('</section>')[0];
   assert.match(hero,/^<section class="cinema"[^>]*>\s*<div class="film-layer">\s*<video id="campus-film"/);
   assert.match(hero,/campus\.mp4[\s\S]+class="film-title"[\s\S]+<em>Grow Together<\/em>/);

@@ -1,6 +1,6 @@
 // Leave the page available on deep links, with reduced motion or without storage.
 try {
-  const key='club-flight-v1';
+  const key='club-flight-2026-27';
   if (!location.hash && !location.search && !matchMedia('(prefers-reduced-motion: reduce)').matches &&
       !sessionStorage.getItem(key)) {
     sessionStorage.setItem(key,'seen');

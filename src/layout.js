@@ -27,8 +27,8 @@ export function document(title, body, mode='', isHome=false) {
   <link rel="icon" href="/mark.svg?v=28">
   <link rel="preload" href="/fonts/DMSans-700.woff" as="font" type="font/woff" crossorigin>
   <link rel="preload" href="/fonts/Fraunces-400.woff" as="font" type="font/woff" crossorigin>
-  ${isHome ? '<link rel="preload" href="/media/campus.webp" as="image"><script src="/intro.js?v=28"></script>' : ''}
-  <link rel="stylesheet" href="/site.css?v=28">
+  ${isHome ? '<link rel="preload" href="/media/campus.webp" as="image"><script src="/intro.js?v=29"></script>' : ''}
+  <link rel="stylesheet" href="/site.css?v=29">
   <link rel="stylesheet" href="/edition.css?v=28">
   <script src="/site.js?v=28" type="module"></script>
 </head><body class="${mode}">${body}</body></html>`;
