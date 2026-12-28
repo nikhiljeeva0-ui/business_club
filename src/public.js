@@ -25,9 +25,10 @@ function home({months, planned, completed}, params) {
           src="/media/campus.mp4"></video>
       </div>
       <div class="film-title">
-        <h1 aria-label="Big ideas. Built together.">
-          <span><b>Big ideas.</b></span>
-          <span><b>Built <em>together.</em></b></span>
+        <h1>
+          <span><b>Learn Together,</b></span>
+          <span><b>Build Together,</b></span>
+          <span><b><em>Grow Together</em></b></span>
         </h1>
         <p>We’re the PW IOI Business Club. We solve business cases,<br> run campaigns and build ventures on campus.</p>
         <div class="actions">
@@ -61,7 +62,7 @@ function home({months, planned, completed}, params) {
     </section>
     <section class="year-band reveal"><div class="wrap">
       <div class="heading"><p class="eyebrow">The club roadmap</p><span>${count(months)}</span></div>
-      <h2><span>Learn together.</span> <span>Build together.</span> <span><em>Grow together.</em></span></h2>
+      <h2><span>Learn.</span> <span>Collaborate.</span> <span><em>Build.</em></span></h2>
       <div class="year-now">
         <p class="eyebrow">${monthLabel(focus.id)} &nbsp; / &nbsp; ${monthStates[focus.status]}</p>
         <h3>${h(focus.title)}</h3><p>${h(focus.outcome)}</p>

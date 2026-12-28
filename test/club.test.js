@@ -325,6 +325,10 @@ test('multiple accounts require a designated president, even with a previously v
 test('the home film has controls, poster, scroll sequence and seekable local media',async t=>{
   const {get,html}=await fixture(t);
   const home=await html('/');
+  const title=home.match(/<h1>([\s\S]*?)<\/h1>/)[1];
+  const lines=[...title.matchAll(/<span>(.*?)<\/span>/g)].map(m=>m[1].replace(/<[^>]+>/g,''));
+  assert.deepEqual(lines,['Learn Together,','Build Together,','Grow Together']);
+  assert.doesNotMatch(home,/Big ideas\.|Built together\./i);
   assert.match(home,/<video id="campus-film" muted playsinline loop preload="none" poster="\/media\/campus\.webp"/);
   assert.match(home,/aria-controls="campus-film" aria-label="Play video"/);
   assert.match(home,/Find a problem\.[\s\S]*Form a team\.[\s\S]*Test the idea\./);

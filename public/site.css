@@ -924,14 +924,15 @@ body:is(.business,.marketing,.startup,.budget) .btn:hover:not(.plain) { backgrou
     radial-gradient(ellipse at center,#07102a82 4%,#0a0f253d 84%);
 }
 .film-title { transform:translateY(var(--copy-drift,0)); opacity:var(--copy-opacity,1) }
-.film-title h1 { font-size:clamp(4.35rem,min(8.05vw,12.2svh),9.6rem); letter-spacing:-.072em; line-height:.99 }
-.film-title h1>span { display:block; padding:0 .18em .21em; margin-bottom:-.21em; overflow:hidden }
+.film-title h1 { font-size:clamp(3.25rem,min(6.45vw,9.65svh),7.4rem); letter-spacing:-.063em; line-height:1.04 }
+.film-title h1>span { display:block; padding:0 .12em .25em; margin-bottom:-.25em; overflow:hidden }
 .film-title h1 b { display:block; animation:uncover .88s .02s var(--ease) both }
-.film-title h1 span+span b { animation-delay:.19s }
+.film-title h1 span:nth-child(2) b { animation-delay:.18s }
+.film-title h1 span:nth-child(3) b { animation-delay:.34s }
 .film-title em { color:var(--gold); font-size:1em }
-.film-title em::after { background:var(--gold); height:.112em; animation-delay:.76s; bottom:-.15em }
-.film-title p { font-size:clamp(1.05rem,1.43vw,1.56rem); line-height:1.46; margin:clamp(26px,2.6vw,48px) auto 0; text-shadow:0 2px 8px #02050f; animation:rise .7s .44s var(--ease) both }
-.film-title .actions { margin-top:clamp(21px,2.35vw,40px); justify-content:center; gap:clamp(22px,2.5vw,44px); animation:rise .7s .55s var(--ease) both }
+.film-title em::after { background:var(--gold); height:.112em; animation-delay:.94s; bottom:-.15em }
+.film-title p { font-size:clamp(1.05rem,1.43vw,1.56rem); line-height:1.46; margin:clamp(26px,2.6vw,48px) auto 0; text-shadow:0 2px 8px #02050f; animation:rise .7s .56s var(--ease) both }
+.film-title .actions { margin-top:clamp(21px,2.35vw,40px); justify-content:center; gap:clamp(22px,2.5vw,44px); animation:rise .7s .66s var(--ease) both }
 .film-title .btn { font-size:clamp(1rem,1.3vw,1.35rem) }
 .film-title .btn:not(.plain) { background:var(--gold); color:#121931 }
 .film-title .btn:not(.plain):hover { background:#ffeaa9 }
@@ -980,7 +981,7 @@ body:is(.business,.marketing,.startup,.budget) .btn:hover:not(.plain) { backgrou
   .home .mast .brand { font-size:1.12rem }
   .home .mast .mark { width:36px }
   .home .mast .contact-link { padding:.55em .92em; gap:.27em }
-  .film-title h1 { font-size:clamp(3rem,9vw,5.2rem) }
+  .film-title h1 { font-size:clamp(3rem,min(8.1vw,9.65svh),4.8rem) }
   .cinema { min-height:clamp(580px,81svh,800px) }
 }
 @media(max-width:720px) {
@@ -994,7 +995,7 @@ body:is(.business,.marketing,.startup,.budget) .btn:hover:not(.plain) { backgrou
   .cinema { min-height:clamp(560px,85svh,775px); padding:133px 12px 108px }
   .film-layer video[data-scene="1"] { object-position:26% 43% }
   .film-layer video[data-scene="2"] { object-position:64% 43% }
-  .film-title h1 { font-size:clamp(2.7rem,11.95vw,4.4rem); line-height:1.06 }
+  .film-title h1 { font-size:clamp(1.95rem,10.7vw,4.1rem); line-height:1.06 }
   .film-title p { font-size:clamp(.99rem,3.96vw,1.2rem); max-width:34ch; padding:0 8px; text-wrap:pretty }
   .film-title p br { display:none }
   .film-title .actions { gap:1em }
