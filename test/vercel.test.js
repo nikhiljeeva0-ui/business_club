@@ -24,7 +24,7 @@ test('Vercel serves public routes and disables unconfigured or preview writes',a
   for (const env of [{VERCEL_ENV:'production'},{VERCEL_ENV:'preview',BLOB_STORE_ID:'not-production'}]) {
     const request=await client(t,env,{load(){throw Error('Unexpected store read');}});
     for(const [url,expected] of [
-      ['/api/index',/Trade on paper/], ['/api/index?route=roadmap&month=11',/Market testing/],
+      ['/api/index',/Big ideas\./], ['/api/index?route=roadmap&month=11',/Market testing/],
       ['/roadmap?phase=2',/Campus partnerships/], ['/events',/Club events/],
       ['/api/index?route=events%2F1',/Build a sample monthly budget/],
       ['/labs/trading',/Campus Coffee/], ['/recaps',/Student work/]

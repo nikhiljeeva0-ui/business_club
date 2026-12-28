@@ -24,7 +24,10 @@ export const artwork = {
   coins: 'Rupee coins', bull: 'Market bull', rocket: 'Rocket',
   marketing: 'Megaphone', coffee: 'Coffee cup', stall: 'Campus stall'
 };
-export const labs = { budget: 'Budget builder', trading: 'Trading floor', startup: 'Zero to Hero' };
+export const labs = {
+  business: 'Business case', marketing: 'Campaign studio', startup: 'Zero to Hero',
+  budget: 'Budget builder', trading: 'Trading floor'
+};
 export const statusNames = { planned: 'Upcoming', completed: 'Completed', draft: 'Draft' };
 export const monthStates = { planned: 'Planned', current: 'In progress', completed: 'Completed' };
 export const events = [

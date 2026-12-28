@@ -1,18 +1,18 @@
-// Synchronous, before paint. A disabled script or unavailable storage skips the splash.
+// Leave the site usable if storage or motion is disabled, or the visitor follows a deep link.
 try {
   if (!location.hash && !matchMedia('(prefers-reduced-motion: reduce)').matches &&
-      !sessionStorage.getItem('club-intro')) {
-    sessionStorage.setItem('club-intro', 'seen');
+      !sessionStorage.getItem('club-welcome')) {
+    sessionStorage.setItem('club-welcome','seen');
     const root = document.documentElement;
-    root.classList.add('opening');
-    function finish() {
-      root.classList.remove('opening','taking-off');
+    const finish = () => {
+      root.classList.remove('opening','revealing');
       document.removeEventListener('keydown', finish);
       document.removeEventListener('pointerdown', finish);
-    }
+    };
+    root.classList.add('opening');
     document.addEventListener('keydown', finish);
     document.addEventListener('pointerdown', finish);
-    setTimeout(() => { if (root.classList.contains('opening')) root.classList.add('taking-off'); }, 1900);
-    setTimeout(finish, 2550);
+    setTimeout(()=>{ if (root.classList.contains('opening')) root.classList.add('revealing'); },940);
+    setTimeout(finish,1450);
   }
-} catch { /* Show the site immediately. */ }
+} catch { /* The homepage is visible by default. */ }

@@ -1,68 +1,70 @@
 import { page, arrow, button, check, two, mark, art, escape as h, schedule, HttpError } from './layout.js';
 import { phases, monthStates } from './plan.js';
 import { labView } from './labs.js';
+import { trackLinks, trackFor, tracks, illustration } from './tracks.js';
 
 const monthLabel = id => 'Month ' + two(id);
 const eventLink = e => '/events/' + e.id;
 const count = months => months.filter(m => m.status === 'completed').length + ' of 12 months complete';
 const empty = (message, href='/roadmap', label='Explore the roadmap') =>
   `<div class="empty"><p>${h(message)}</p>${button(href, label, 'plain')}</div>`;
-const icon = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" stroke-linecap="round" stroke-linejoin="round"><path d="M2 18 9 11l4 4 9-10m-8 0h8v8"/></svg>`;
-
 function intro() {
-  return `<div class="splash" aria-hidden="true">
-    <svg class="candles" viewBox="0 0 900 350">${[68,42,81,52,76,112,72,54,103,57,63,38,82].map((size,i) => {
-      const x=42+68*i, y=260-i*15+[0,-19,22,-12,4][i%5];
-      return `<g transform="translate(${x} ${y})"><g class="stick">
-        <path stroke="currentColor" stroke-width="4" d="M0 -${size/2+20}v${size+40}"/>
-        <rect fill="currentColor" x="-12" y="-${size/2}" width="24" height="${size}" rx="1"/></g></g>`;
-    }).join('')}</svg>
-    <div class="splash-title">${mark}<b>PW IOI</b><em>Business Club.</em></div>
-    <span>PW IOI &nbsp; · &nbsp; BUSINESS CLUB</span>
-  </div>`;
+  return `<div class="splash" aria-hidden="true"><div>
+    ${mark}<strong>PW IOI Business Club</strong>
+    <p><span>Learn.</span> <span>Build.</span> <span>Grow.</span></p>
+  </div></div>`;
 }
+
+// A scheduled session always belongs in the calendar, even when it includes a lab.
+const isPractice = e => !e.starts && (
+  (e.lab==='trading' && e.kind==='Simulation') ||
+  (e.lab==='startup' && e.kind==='Startup programme')
+);
 
 function home({months, planned, completed}) {
-  const next = planned[0], recent = completed[0];
+  const calendar = planned.filter(e=>!isPractice(e));
   const focus = months.find(m=>m.status==='current') || months.find(m=>m.status==='planned') || months[11];
-  const business = [...'Business'].map(c=>`<span>${c}</span>`).join('');
   return page('Home', 'Home', `
-    <section class="hero">
-      <div class="hero-art"><img src="/art/charge.webp" alt="A charging bull sculpted in ivory and cobalt paint" fetchpriority="high"><i></i><i></i><i></i></div>
-      <div class="wrap hero-body">
-        <div class="hero-copy">
-          <p class="eyebrow">PW Institute of Innovation</p>
-          <h1 aria-label="Business Club."><span class="letters" aria-hidden="true">${business}</span> <em aria-hidden="true">Club.</em></h1>
-          <p class="tagline">Trade on paper. Build on campus.</p>
-          <div class="actions">${button('/roadmap','See the roadmap')}
-            <a class="text-link" href="/labs/trading">${icon} Paper trading</a></div>
+    <section class="wrap front">
+      <div class="front-copy">
+        <p class="eyebrow"><span></span> PW Institute of Innovation</p>
+        <h1><span>Big ideas.</span> <span>Built <em>together.</em></span></h1>
+        <p class="intro-text">We’re the PW IOI Business Club. We solve business cases, run campaigns and build ventures on campus.</p>
+        <div class="actions">
+          <a class="btn" href="#tracks">Explore tracks ${arrow}</a>
+          ${button('/roadmap','View roadmap','plain')}
         </div>
-        ${next ? `<a class="next" href="${eventLink(next)}">${mark}<span class="eyebrow">Up next</span><b>${h(next.title)}</b>${arrow}</a>` : ''}
       </div>
+      <figure class="students">
+        <img src="/art/club.webp" width="1448" height="1086" fetchpriority="high" alt="Three students sharing an idea over a sketchbook and laptop">
+      </figure>
     </section>
-    <section class="wrap section reveal">
-      <div class="heading"><h2>On campus.</h2><a class="text-link" href="/roadmap">${count(months)} ${arrow}</a></div>
-      <div class="spot-grid">
-        <a href="/roadmap?month=${focus.id}" class="spot blue">
-          <span class="eyebrow">Roadmap &nbsp; / &nbsp; ${monthLabel(focus.id)}</span>
-          <h3>${h(focus.title)}</h3><p>${h(focus.outcome)}</p>
-          <span class="text-link">See the challenge ${arrow}</span>
-        </a>
-        ${recent ? `<a href="${eventLink(recent)}" class="spot">
-          <span class="eyebrow">Latest recap &nbsp; / &nbsp; ${monthLabel(recent.month)}</span>
-          <h3>${h(recent.title)}</h3><p>${h(recent.summary)}</p>
-          <span class="text-link">Read the recap ${arrow}</span>${art(recent.art)}</a>`
-        : `<a href="/labs/startup" class="spot"><span class="eyebrow">Startup programme &nbsp; / &nbsp; Months 09–12</span>
-          <h3>Zero to Hero</h3><p>How does a long coffee queue turn into a campus business?</p>
-          <span class="text-link">Follow the idea ${arrow}</span>${art('stall')}</a>`}
+    ${trackLinks()}
+    <section class="year-band reveal"><div class="wrap">
+      <div class="heading"><p class="eyebrow">The club roadmap</p><span>${count(months)}</span></div>
+      <h2>Learn together.<br>Build together.<br><em>Grow together.</em></h2>
+      <div class="year-now">
+        <p class="eyebrow">${monthLabel(focus.id)} &nbsp; / &nbsp; ${monthStates[focus.status]}</p>
+        <h3>${h(focus.title)}</h3><p>${h(focus.outcome)}</p>
+        ${button('/roadmap?month='+focus.id+'#focus','See the challenge','plain')}
       </div>
+      <div class="phase-links">${phases.map(([,name],i)=>`<a href="/roadmap?phase=${i+1}"><span>Months ${two(4*i+1)}–${two(4*i+4)}</span><b>${name}</b>${arrow}</a>`).join('')}</div>
+    </div></section>
+    <section class="wrap campus reveal">
+      <div class="heading"><h2>On the calendar.</h2>${button('/events','All events','plain')}</div>
+      ${calendar.length?calendar.slice(0,4).map(e=>`<a class="campus-item tone-${trackFor(e)}" href="${eventLink(e)}">
+        <span>${e.starts?schedule(e.starts):monthLabel(e.month)}</span><h3>${h(e.title)}</h3>
+        <b>${h(e.kind)}</b>${arrow}</a>`).join(''):'<p>We’re planning the next session.</p>'}
+      ${completed.length?`<a class="text-link recent" href="${eventLink(completed[0])}">Latest recap · ${h(completed[0].title)} ${arrow}</a>`:''}
     </section>
-    <section class="wrap about reveal">
-      <h2>Learn by <em>doing.</em></h2><div><p class="lead">We’re a student-led club at PW Institute of Innovation. We study companies, practise trading with virtual money and build small businesses together.</p>
-      <p>Each week we take on a practical session. Each month we share a challenge. Once a quarter we bring the campus together for a flagship event.</p>
-      ${button('/events','Explore club events','plain')}</div>
+    <section class="wrap community reveal">
+      <h2>One campus,<br> <em>many clubs.</em></h2>
+      <div><p class="lead">How could we help a tech team find its first users, or a sports club pitch a sponsor?</p>
+        <p>We plan to work with other clubs on research, promotion and events. Each team keeps its own voice and shares the credit.</p>
+        ${button('/roadmap?month=7#focus','Explore partnerships','plain')}</div>
     </section>`, { intro: intro() });
 }
+
 
 function roadmap({months, events, work}, params) {
   const selected = Number(params.get('month'));
@@ -70,7 +72,7 @@ function roadmap({months, events, work}, params) {
   const active = months.find(m=>m.id===selected);
   const phase = active ? Math.floor((selected-1)/4) : ['1','2','3'].includes(params.get('phase'))
     ? Number(params.get('phase'))-1 : Math.floor((first.id-1)/4);
-  const [name, title, weights] = phases[phase];
+  const [, title, weights] = phases[phase];
   const tabs = phases.map(([label],i)=>`<a href="/roadmap?phase=${i+1}" ${phase===i?'aria-current="page"':''}>${label}</a>`).join('');
   const list = months.slice(phase*4,phase*4+4).map(m => {
     const state = m.status==='completed' ? `${check}<span class="sr">Completed</span>` :
@@ -81,11 +83,13 @@ function roadmap({months, events, work}, params) {
   const milestone = [3,6,9][phase];
   const flagship = events.find(e=>e.month===milestone && !['trading','startup'].includes(e.lab));
   const expo = events.find(e=>e.month===12);
+  const practice = {1:'business', 3:'budget', 5:'marketing', 6:'marketing', 9:'startup', 10:'startup'}[selected];
   const aside = active ? `<section id="focus" class="detail" tabindex="-1">
     <a class="close" aria-label="Close month" href="/roadmap?phase=${phase+1}">×</a>
     <p class="eyebrow">${monthLabel(selected)} &nbsp; / &nbsp; ${monthStates[active.status]}</p>
     <h2>${h(active.title)}</h2><p>${h(active.focus)}</p><h3>What you’ll make</h3><p>${h(active.outcome)}</p>
     ${events.filter(e=>e.month===selected).map(e=>button(eventLink(e),e.title,'plain')).join(' ')}
+    ${practice && !events.some(e=>e.month===selected && e.lab===practice && e.status==='planned')?button('/labs/'+practice,tracks[practice].line,'plain'):''}
     ${work.some(w=>w.month===selected)?button('/recaps#work','Student work','plain'):''}
     </section>` : `<aside class="milestone">
       <a href="/roadmap?month=${milestone}#focus">
@@ -95,8 +99,8 @@ function roadmap({months, events, work}, params) {
         <p>${h(flagship?.summary || months[milestone-1].outcome)}</p>
       </a>${phase===2 ? button('/roadmap?month=12#focus','Month 12 · '+ (expo?.title || months[11].title),'plain'):''}
     </aside>`;
-  return page('Roadmap', title, `<div class="wrap section road">
-    <div class="heading"><h1>The year ahead.</h1><p>${count(months)}</p></div>
+  return page('Roadmap', title, `<div class="wrap section road tone-${['business','marketing','startup'][phase]}">
+    <p class="eyebrow section-kicker">12 months &nbsp; / &nbsp; 3 phases</p><div class="heading"><h1>The year ahead.</h1><p>${count(months)}</p></div>
     <div class="steps">${months.map(m=>`<a href="/roadmap?month=${m.id}#focus" class="${m.status} ${first.id===m.id?'upcoming':''}" ${active?.id===m.id?'aria-current="step"':''} aria-label="${monthLabel(m.id)} · ${monthStates[m.status]}"></a>`).join('')}</div>
     <div class="road-grid"><div>
     <nav class="tabs" aria-label="Roadmap phases">${tabs}</nav>
@@ -110,30 +114,38 @@ function roadmap({months, events, work}, params) {
 }
 
 function card(e) {
-  return `<a class="card" href="${eventLink(e)}">
-    <div class="cover">${art(e.art, '', true)}</div>
+  return `<a class="card tone-${trackFor(e)}" href="${eventLink(e)}">
+    <div class="cover">${art(e.art, '', true)}${arrow}</div>
     <p class="eyebrow"><span>${monthLabel(e.month)}</span> / <span>${h(e.kind)}</span></p>
-    <h2><span>${h(e.title)}</span> ${arrow}</h2>
+    <h2>${h(e.title)}</h2>
     <p>${h(e.status === 'completed' ? e.recap.slice(0,100)+(e.recap.length>100?'…':'') : e.summary)}</p>
     ${e.starts ? `<p class="when">${schedule(e.starts)}</p>` : ''}
   </a>`;
 }
 
 function eventsView({planned, completed}, past) {
-  const list = past ? completed : planned;
+  const list = past ? completed : planned.filter(e=>!isPractice(e));
+  const practice = past ? [] : planned.filter(isPractice);
   return page('Events', 'Club events', `<div class="wrap section">
-    <div class="heading"><h1>Club events.</h1>
+    <p class="eyebrow section-kicker">Workshops &amp; challenges</p><div class="heading"><h1>Club events.</h1>
       <nav class="tabs" aria-label="Filter events"><a href="/events" ${past?'':'aria-current="page"'}>Upcoming</a>
       <a href="/events?show=completed" ${past?'aria-current="page"':''}>Completed</a></nav>
-    </div>${list.length ? `<div class="cards">${list.map(card).join('')}</div>` : empty(past?'Completed events will appear here after the club publishes a recap.':'The next event is still being planned.')}
+    </div>${list.length ? `<div class="cards${list.length===4?' four-events':''}">${list.map(card).join('')}</div>` : empty(past?'Completed events will appear here after the club publishes a recap.':'The next event is still being planned.')}
+    ${practice.length?`<section class="practice-list"><h2>Practice activities.</h2>
+      ${practice.map(e=>`<a class="practice-link tone-${trackFor(e)}" href="${eventLink(e)}">
+        ${illustration(trackFor(e))}<div><h3>${h(e.title)}</h3><p>${h(e.summary)}</p></div>${arrow}</a>`).join('')}
+    </section>`:''}
   </div>`);
 }
 
 function recaps({completed,work}) {
   return page('Recaps', 'Recaps', `<div class="wrap section">
-    <div class="heading"><h1>What we did.</h1>${completed.length ? button('/events','Upcoming events','plain') : ''}</div>
+    <p class="eyebrow section-kicker">Campus archive</p><div class="heading"><h1>What we did.</h1>${completed.length ? button('/events','Upcoming events','plain') : ''}</div>
     ${completed.length ? `<div class="cards">${completed.map(card).join('')}</div>` :
-      empty('We’ll share what students made and learned after each event.', '/events','See what’s planned')}
+      `<div class="archive-empty tone-business"><div>
+        <h2>After the first event</h2>
+        <p>We’ll share what students tried, what worked and what they’d change next time.</p>
+        ${button('/events','See what’s planned','plain')}</div>${illustration('business')}</div>`}
     <section id="work" class="work"><h2>Student work.</h2>
       ${work.length ? work.map(w=>`<a class="work-row" href="${h(w.url)}" target="_blank" rel="noopener noreferrer">
        <span class="eyebrow">${monthLabel(w.month)}</span><div><h3>${h(w.title)}</h3><p>${h(w.summary)}</p></div>${arrow}</a>`).join('') :
@@ -143,6 +155,7 @@ function recaps({completed,work}) {
 
 function eventView(e, data) {
   const isPast = e.status === 'completed';
+  const key = trackFor(e);
   const related = data.work.filter(w=>w.month===e.month);
   const back = `<a href="/${isPast?'recaps':'events'}">← ${isPast?'Recaps':'Events'}</a> <span>/</span> ${h(e.kind)}`;
   const info = `<div class="event-info">
@@ -160,8 +173,8 @@ function eventView(e, data) {
       ${isPast && e.topics ? `<div class="topics">${e.topics.split(',').filter(t=>t.trim()).map(t=>`<span>${check} ${h(t.trim())}</span>`).join('')}</div>`:''}
       ${info}
       ${related.length?button('/recaps#work','Student work','plain'):''}
-      ${e.lab?button('/labs/'+e.lab,'Try the activity'):''}
-    </div><div class="poster">${art(e.art,'',true)}</div></div></div>`);
+      ${button('/labs/'+key,e.lab ? tracks[key].line : 'Explore '+tracks[key].name)}
+    </div><div class="poster">${art(e.art,'',true)}</div></div></div>`, {theme:tracks[key].theme});
 }
 
 export function publicView(path, params, data) {
@@ -173,6 +186,9 @@ export function publicView(path, params, data) {
     const event = data.events.find(e=>String(e.id)===path.split('/')[2]);
     if (event) return eventView(event,data);
   }
-  if (/^\/labs\/(budget|trading|startup)$/.test(path)) return labView(path.split('/')[2]);
+  if (path.startsWith('/labs/') && Object.hasOwn(tracks,path.slice(6))) {
+    const key=path.slice(6);
+    return labView(key,undefined,undefined,'','',data);
+  }
   throw new HttpError(404,'This page is unavailable.');
 }

@@ -197,3 +197,44 @@ if (status) {
 for (const form of document.querySelectorAll('form[data-confirm]')) {
   form.onsubmit=()=>confirm('Remove this entry permanently?');
 }
+
+function pricingCase() {
+  const priceInput = find('#price-input');
+  const volumeInput = find('#cups');
+  function draw() {
+    const price=priceInput.valueAsNumber, cups=volumeInput.valueAsNumber;
+    const cost=cups*20, sales=price*cups, profit=sales-cost-600;
+    find('#unit-price').textContent=rupees(price);
+    find('#volume').textContent=String(cups);
+    find('#sales').textContent=rupees(sales);
+    find('#cost').textContent=rupees(cost);
+    find('#profit-label').textContent=profit<0?'Loss':profit>0?'Profit':'Break-even';
+    find('#profit').textContent=rupees(Math.abs(profit));
+    find('#profit').classList.toggle('loss',profit<0);
+    find('#break-even').textContent=price===20?'At cost price you can’t cover the stall fee.':
+      'You need '+Math.ceil(600/(price-20))+' cups to cover costs.';
+  }
+  priceInput.oninput=volumeInput.oninput=draw;
+  draw();
+}
+
+function campaigns() {
+  const audience=find('#audience'), offer=find('#offer'), poster=find('.poster-demo');
+  const hooks=['Class at nine?\nCoffee at eight.', 'Long chapter?\nShort break.', 'Big meeting?\nBring coffee.'];
+  const locations=['Put the poster near the morning lecture hall.', 'Share it outside the library.', 'Ask a club to share it in their group chat.'];
+  const pitches=['Pre-order now. Pick up between classes.', 'Bring a friend. Get two cups for ₹70.', 'Grab coffee and a sandwich for ₹80.'];
+  const measures=['Track how many people pre-order.', 'Count the pairs that redeem the offer.', 'Check how many customers add a sandwich.'];
+  function draw() {
+    const i=audience.selectedIndex, j=offer.selectedIndex;
+    find('#slogan').textContent=hooks[i];
+    find('#pitch').textContent=pitches[j];
+    find('#experiment').textContent=locations[i]+' '+measures[j];
+    poster.dataset.version=String(i);
+    if(!reduced) poster.animate([{transform:'rotate(-2deg) scale(.965)'},{transform:'rotate(2deg)'}],{duration:350});
+  }
+  audience.onchange=offer.onchange=draw;
+  draw();
+}
+
+if (find('#business')) pricingCase();
+if (find('#marketing')) campaigns();

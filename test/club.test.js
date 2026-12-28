@@ -202,3 +202,51 @@ test('the workspace renders the form controls for each administrative action',as
   assert.match(await html('/club/events/1'),/name="monthv12"/);
   assert.match(await html('/club/roadmap/1'),/Business fundamentals/);
 });
+
+test('the club leads with campus projects and links all themed tracks to the roadmap',async t=>{
+  const {html,get}=await fixture(t);
+  const home=await html('/');
+  assert.match(home,/club\.webp/);
+  assert.doesNotMatch(home,/charge\.webp|bull\.webp|candles|Trade on paper/);
+  assert.equal((await get('/art/club.webp')).status,200);
+  const tracks=[['business',1],['marketing',5],['startup',9],['budget',3],['trading',3]];
+  const themes=new Set();
+  for (const [key,month] of tracks) {
+    const path='/labs/'+key;
+    assert.ok(home.includes('href="'+path+'"'));
+    const activity=await html(path);
+    assert.ok(activity.includes('href="/roadmap?month='+month+'#focus"'));
+    assert.match(activity,/href="\/#tracks"/);
+    themes.add(activity.match(/<body class="([^"]+)"/)[1]);
+  }
+  assert.equal(themes.size,5);
+  assert.equal((await get('/labs/unknown')).status,404);
+});
+
+test('campus milestones precede undated labs and scheduled simulations appear in the calendar',async t=>{
+  const {html,db}=await fixture(t);
+  const list=await html('/events');
+  const cards=page=>[...page.matchAll(/class="card tone-\w+" href="\/events\/(\d+)"/g)].map(m=>Number(m[1]));
+  assert.deepEqual(cards(list),[1,4,5,6]);
+  assert.match(list,/Practice activities\.[\s\S]+Trading floor[\s\S]+Zero to Hero/);
+  assert.doesNotMatch(await html('/'),/Trading floor/);
+  db.prepare('UPDATE events SET starts=? WHERE id=2').run('2027-01-15T10:00');
+  const updated=await html('/events');
+  assert.equal(cards(updated)[0],2);
+  assert.equal(updated.match(/Trading floor/g).length,1);
+  assert.match(await html('/'),/Trading floor/);
+});
+
+test('member-created events can use both new interactive activities',async t=>{
+  const {html,post}=await fixture(t,true);
+  const form=await html('/club/events/new');
+  for(const [lab,control] of [['business','price-input'],['marketing','audience']]) {
+    assert.ok(form.includes('value="'+lab+'"'));
+    const created=await post('/club/events/new',{...event,lab,title:'Case & campaign',status:'planned'});
+    assert.equal(created.status,303);
+    const page=await html('/events/'+(lab==='business'?7:8));
+    assert.ok(page.includes('id="'+control+'"'));
+    assert.match(page,/Case &amp; campaign/);
+    assert.doesNotMatch(page,/private recap/);
+  }
+});

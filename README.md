@@ -50,7 +50,9 @@ The first run creates the 12-month plan and six proposed activities. The four fl
 
 When two members edit the same entry, the second save prompts a reload. Removing an event removes its recap. To hide it temporarily, use Draft. Published changes appear on the next page request.
 
-The public practice activities run entirely in the browser. Finance 101 has an adjustable budget. Trading floor replays 25 fictional sessions and lets students compare paper decisions. Zero to Hero follows a coffee stall from discovery to launch. The practice activities place no real orders and retain no student data. The candle intro plays once per tab. A key or tap skips it and reduced-motion preferences disable autoplay.
+The homepage introduces five tracks. Business has a coffee stall pricing case and Marketing has a campaign poster builder. Startups follows an idea through five stages. Finance has a budget worksheet. Trading has 25 fictional sessions and a paper trade exercise. Each activity connects to the roadmap, the public event list and the next track. The practice activities run in the browser and retain no student data. The club welcome plays once per tab and skips on a key, tap or reduced-motion preference.
+
+The Events page puts undated Trading floor simulations and Zero to Hero startup programmes in Practice activities. Assigning a date moves them into the calendar. The home page shows up to four upcoming calendar entries, prioritising scheduled dates. The club workspace can attach any of the five activities to an event.
 
 ## Member accounts
 
@@ -95,6 +97,6 @@ Back up with an SQLite-aware backup tool or stop the process before copying the 
 
 - `src/server.js` handles HTTP requests, assets, form origin checks and sessions.
 - `src/database.js` and `src/plan.js` define the initial programme and persistence.
-- `src/public.js`, `src/layout.js` and `src/labs.js` render the student pages.
+- `src/public.js`, `src/layout.js`, `src/tracks.js` and `src/labs.js` render the student pages.
 - `src/workspace.js` and `src/auth.js` provide editing, validation and access control.
 - `public/` contains the painted artwork, animations, interactive labs and local DM Sans and Fraunces fonts. The font licences are in `public/fonts/`.

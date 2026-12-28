@@ -1,8 +1,54 @@
-import { page, button, art, escape as h } from './layout.js';
-import { labs } from './plan.js';
+import { page, button, art, two, escape as h } from './layout.js';
+import { tracks, trackFor, illustration } from './tracks.js';
 
-const titles = {budget:'Finance 101', trading:'Trading floor', startup:'Zero to Hero'};
+const titles = {business:'Price your first cup', marketing:'Make it memorable', budget:'Finance 101', trading:'Trading floor', startup:'Zero to Hero'};
 const parts = ['Essentials', 'Wants', 'Savings'];
+
+function business(title) {
+  return `<div class="split lab" id="business">
+    <div>
+      <h1>${title===titles.business?'Price your <em>first cup.</em>':h(title)}</h1>
+      <p class="lead">You’ve got a coffee stall at the college fest. How many cups will cover your costs?</p>
+      <p>The stall costs ₹600 for the day. Ingredients and a cup cost ₹20 per serving.</p>
+      <div class="case-sliders">
+        <label>Price per cup <output id="unit-price" for="price-input">₹40</output>
+          <input type="range" min="20" max="80" step="5" value="40" id="price-input"></label>
+        <label>Cups sold <output id="volume" for="cups">40</output>
+          <input type="range" min="0" max="120" value="40" id="cups"></label>
+      </div>
+    </div>
+    <section class="receipt" aria-label="Sample profit statement" aria-live="polite">
+      <p class="eyebrow">Campus Coffee &nbsp; / &nbsp; Day 01</p>
+      <h2 id="profit-label">Profit</h2><strong id="profit">₹200</strong>
+      <dl><dt>Sales</dt><dd id="sales">₹1,600</dd>
+        <dt>Serving costs</dt><dd id="cost">₹800</dd><dt>Stall fee</dt><dd>₹600</dd></dl>
+      <p id="break-even">You need 30 cups to cover costs.</p>
+      <p class="question">What if a higher price means fewer buyers?</p>
+    </section>
+  </div>`;
+}
+
+function marketing(title) {
+  return `<div class="split lab" id="marketing">
+    <div>
+      <h1>${title===titles.marketing?'Make it <em>memorable.</em>':h(title)}</h1>
+      <p class="lead">Create a campaign for the campus coffee stall. Who do you want to reach?</p>
+      <div class="brief">
+        <label>Audience<select id="audience"><option>Early class</option><option>Study group</option><option>Club team</option></select></label>
+        <label>Offer<select id="offer"><option>Skip the queue</option><option>Group discount</option><option>Breakfast combo</option></select></label>
+      </div>
+      <p class="experiment" id="experiment">Put the poster near the morning lecture hall. Track how many people pre-order.</p>
+    </div>
+    <section class="poster-demo tone-marketing" aria-label="Campaign preview" aria-live="polite">
+      <b>Campus Coffee</b>
+      <h2 id="slogan">Class at nine?<br>Coffee at eight.</h2>
+      ${illustration('marketing')}
+      <p id="pitch">Pre-order now. Pick up between classes.</p>
+      <small>College fest &nbsp; / &nbsp; Stall 01</small>
+    </section>
+  </div>`;
+}
+
 
 function budget(title) {
   return `<div class="split lab" id="budget"><div>
@@ -23,7 +69,7 @@ function budget(title) {
 
 function trading(title) {
   return `<div class="trading lab"><div class="trade-intro">
-    <h1>${h(title)}</h1><p class="lead">Virtual shares. Fictional prices.</p>
+    <h1>${h(title)}</h1><p class="lead">Read the chart. Test your instincts.</p>
     <div class="arch">${art('bull','Painted market bull',true)}</div></div>
     <div class="chart">
     <div class="row"><h2>Campus Coffee</h2><span class="badge">Paper trading</span></div>
@@ -39,6 +85,7 @@ function trading(title) {
     </div>
     <noscript>Enable JavaScript to play the fictional price series.</noscript>
     </div></div>
+    <p class="simulation">Practice only. Campus Coffee and its prices are fictional.</p>
     <details class="case"><summary>Try a paper trade · Session 13</summary>
       <p>Cup sales rose 20%, but profit fell 10%. You have 10 virtual shares at ₹100 each and ₹500 in cash. What would you do before the next session?</p>
       <div class="trade-actions" aria-label="Paper trade choices">
@@ -82,14 +129,25 @@ function startup(title) {
     <b id="stamp">Idea</b></div></div>`;
 }
 
-export function labView(name, title=titles[name], back, info='', description='') {
-  const next = {budget:'trading',trading:'startup',startup:'budget'}[name];
-  const content = {budget,trading,startup}[name](title);
-  return page('Events',title,`<div class="wrap section activity">
-    <p class="crumb">${back || '<a href="/events">← Events</a> <span>/</span> Practice lab'}</p>
+function relatedLinks(key, data) {
+  const track = tracks[key];
+  const event = data.planned.find(e=>trackFor(e)===key);
+  const month = data.months.find(m=>m.id===track.month);
+  return `<div class="related">
+    ${button('/roadmap?month='+month.id+'#focus','Month '+two(month.id)+' · '+month.title,'plain')}
+    ${event ? button('/events/'+event.id,'Upcoming · '+event.title,'plain') : button('/events','Club events','plain')}
+  </div>`;
+}
+
+export function labView(name, title=titles[name], back, info='', description='', data) {
+  const next = {business:'marketing',marketing:'startup',startup:'budget',budget:'trading',trading:'business'}[name];
+  const content = {business,marketing,budget,trading,startup}[name](title);
+  const track = tracks[name];
+  return page(back?'Events':'Tracks',title,`<div class="wrap section activity">
+    <p class="crumb">${back || `<a href="/#tracks">← All tracks</a> <span>/</span> ${track.name}`}</p>
     ${content}
-    <div class="lab-bottom"><div>${info || '<p>Practice only. No personal information is saved.</p>'}
+    <div class="lab-bottom"><div>${info || relatedLinks(name,data)}
       ${description ? `<p class="prose lab-description">${h(description)}</p>` : ''}
-    </div>${button('/labs/'+next,labs[next])}</div>
-    </div>`, {dark:name==='trading'});
+    </div>${button('/labs/'+next,'Next · '+tracks[next].name)}</div>
+    </div>`, {theme:track.theme});
 }

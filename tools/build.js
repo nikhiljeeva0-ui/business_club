@@ -12,7 +12,7 @@ for (const dir of ['src','public','tools','test','api']) {
   }
 }
 for (const file of [
-  ...['charge','plaster',...Object.keys(artwork)].map(name=>'art/'+name+'.webp'),
+  ...['club','charge','plaster',...Object.keys(artwork)].map(name=>'art/'+name+'.webp'),
   'mark.svg','site.js','intro.js','site.css',
   'fonts/DMSans-400.woff','fonts/DMSans-700.woff','fonts/Fraunces-400.woff'
 ]) {
@@ -21,7 +21,7 @@ for (const file of [
 
 const db=openDatabase(':memory:');
 const data=readPublic(db);
-for (const path of ['/','/roadmap','/events','/recaps','/labs/trading','/labs/budget','/labs/startup',...data.events.map(e=>'/events/'+e.id)]) {
+for (const path of ['/','/roadmap','/events','/recaps','/labs/business','/labs/marketing','/labs/trading','/labs/budget','/labs/startup',...data.events.map(e=>'/events/'+e.id)]) {
   if (!publicView(path, new URLSearchParams(),data).includes('<main')) throw Error('Render failed for '+path);
 }
 db.close();
